@@ -28,6 +28,17 @@ function drawGround() {
 
 function drawObstacles() {
   const fase = FASES[faseAtual];
+
+  // Fase boss: não desenha canos comuns
+  if (fase.tipoObstaculo === 'boss') {
+    drawBoss();
+    drawBossParticulas();
+    drawBossProjeteis();
+    drawBossExplosoes();
+    drawBossAvisoCanhao();
+    return;
+  }
+
   const glow = fatorRitmo > LIMIAR_APITOE ? 15 : 5;
   ctx.shadowColor = fase.cor;
   ctx.shadowBlur = glow;
@@ -186,4 +197,180 @@ function drawScore() {
   ctx.lineWidth = 6;
   ctx.strokeText(score, canvas.width / 2, 90);
   ctx.fillText(score, canvas.width / 2, 90);
+}
+
+// === IMAGENS DO BOSS (carregadas uma vez) ===
+const imgBoss = new Image();
+imgBoss.src = 'giant_floating_sprite.png';
+const imgProjetil = new Image();
+imgProjetil.src = 'glowing_neon_sprite.png';
+
+function drawBoss() {
+  if (!boss || !boss.vivo) return;
+
+  ctx.save();
+
+  // Aura/brilho neon pulsante ao redor da cabeça
+  const pulsoAura = 1 + Math.sin(Date.now() * 0.005) * 0.15;
+  const raioAura = (boss.w / 2) * pulsoAura;
+  const gradienteAura = ctx.createRadialGradient(
+    boss.x + boss.w / 2, boss.y + boss.h / 2, 0,
+    boss.x + boss.w / 2, boss.y + boss.h / 2, raioAura
+  );
+  gradienteAura.addColorStop(0, 'rgba(255, 0, 127, 0.35)');
+  gradienteAura.addColorStop(1, 'rgba(255, 0, 127, 0)');
+  ctx.fillStyle = gradienteAura;
+  ctx.fillRect(boss.x - raioAura / 3, boss.y - raioAura / 3, boss.w + raioAura * 2 / 3, boss.h + raioAura * 2 / 3);
+
+  // Aplica recuo na posição X (empurra levemente para a direita ao atirar)
+  const xDesenho = boss.x + bossRecuoAtual;
+
+  // Desenha o sprite do chefe com rotação leve
+  ctx.translate(xDesenho + boss.w / 2, boss.y + boss.h / 2);
+  ctx.rotate(boss.rotacao * Math.PI / 180);
+
+  // Sombra do chefe
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, boss.h / 2 + 10, boss.w * 0.5, boss.h * 0.15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Desenha a imagem do chefe (já virada para a esquerda) ou fallback
+  if (imgBoss.complete && imgBoss.naturalWidth > 0) {
+    ctx.drawImage(imgBoss, -boss.w / 2, -boss.h / 2, boss.w, boss.h);
+  } else {
+    // Fallback: retângulo neon caso a imagem não carregue
+    ctx.fillStyle = '#ff007f';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
+    ctx.strokeRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
+    // Olhos do chefe (fallback)
+    ctx.fillStyle = '#00f3ff';
+    ctx.beginPath();
+    ctx.arc(-boss.w / 4, -boss.h / 4, 6, 0, Math.PI * 2);
+    ctx.arc(boss.w / 4, -boss.h / 4, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Destaque nos propulsores (parte inferior)
+  ctx.fillStyle = 'rgba(255, 215, 0, 0.5)';
+  ctx.fillRect(-boss.w / 2 + 10, boss.h / 2 - 8, boss.w * 0.3, 8);
+  ctx.fillRect(boss.w / 2 - boss.w * 0.3 - 10, boss.h / 2 - 8, boss.w * 0.3, 8);
+
+  ctx.restore();
+  ctx.shadowBlur = 0;
+}
+
+function drawBossParticulas() {
+  for (let p of bossParticulas) {
+    const alfa = p.vida;
+    ctx.fillStyle = p.cor;
+    ctx.globalAlpha = alfa;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.tamanho, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+function drawBossProjeteis() {
+  for (let p of bossProjeteis) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Rastro de partículas de fogo atrás do projétil
+    for (let i = 1; i <= 4; i++) {
+      const rx = 12 * i * p.scale;
+      const ra = 1 - i * 0.22;
+      ctx.fillStyle = `rgba(255, 100, 0, ${ra * 0.6})`;
+      ctx.beginPath();
+      ctx.arc(rx, 0, 2 * p.scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Pulsação de tamanho
+    const escalaFinal = p.scale * (1 + Math.sin(Date.now() * 0.01) * 0.05);
+    const w = 24 * escalaFinal;
+    const h = 24 * escalaFinal;
+
+    // Brilho neon do projétil
+    const gradiente = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    gradiente.addColorStop(0, '#ffffff');
+    gradiente.addColorStop(0.4, '#00f3ff');
+    gradiente.addColorStop(1, 'rgba(0, 243, 255, 0)');
+    ctx.fillStyle = gradiente;
+    ctx.shadowColor = '#00f3ff';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Desenha a imagem do projétil centralizada ou fallback
+    if (imgProjetil.complete && imgProjetil.naturalWidth > 0) {
+      ctx.drawImage(imgProjetil, -w / 2, -h / 2, w, h);
+    } else {
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawBossExplosoes() {
+  for (let e of bossExplosoes) {
+    const alfa = e.vida;
+    // Círculo brilhante de expansão
+    ctx.fillStyle = e.cor;
+    ctx.globalAlpha = alfa * 0.5;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.raio, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Partículas da explosão
+    for (let p of e.particulas) {
+      const pa = p.vida;
+      ctx.fillStyle = p.cor;
+      ctx.globalAlpha = pa;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.tamanho, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Círculo brilhante ao redor da partícula
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = pa * 0.4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.tamanho * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Flash branco quando explode (pisca)
+    if (e.vida > 0.4) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.fillRect(e.x - e.raio, e.y - e.raio, e.raio * 2, e.raio * 2);
+    }
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+function drawBossAvisoCanhao() {
+  if (!boss || bossAvisoCanhao <= 0) return;
+  // Aviso brilhante (0.3s) na ponta do canhão antes de atirar
+  const alfa = bossAvisoCanhao / 0.3;
+  const px = boss.x + boss.w;
+  const py = boss.y + boss.h / 2;
+  ctx.fillStyle = `rgba(255, 255, 255, ${alfa * 0.8})`;
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(px, py, 6 + alfa * 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
 }

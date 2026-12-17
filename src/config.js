@@ -49,5 +49,15 @@ const FASES = [
     tipoObstaculo: "pilarEnergia",
     cor: "#ff007f",
     corFundo: "#050510"
+  },
+  {
+    id: 4,
+    nome: "Boss Battle",
+    arquivoMusica: "musicas/Boss-Battle-Riff.mp3",
+    bpmBase: 140,
+    fundoTema: "boss",
+    tipoObstaculo: "boss",
+    cor: "#ff007f",
+    corFundo: "#050510"
   }
 ];

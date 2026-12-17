@@ -79,7 +79,12 @@ async function playTrack(url, kind, prepareOnly = false) {
   media.onwaiting = () => { if (valid()) trackWaiting = true; };
   media.onplaying = () => { if (valid()) { trackWaiting = false; lastTime = null; } };
   media.onended = () => {
-    if (valid() && kind === 'fase' && telaAtual === 'jogando') endPhase(true);
+    if (valid() && kind === 'fase' && telaAtual === 'jogando') {
+      if (FASES[faseAtual]?.tipoObstaculo === 'boss') {
+        bossMusicaAcabou = true;
+      }
+      endPhase(true);
+    }
   };
   media.onerror = () => {
     if (!valid()) return;

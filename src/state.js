@@ -60,3 +60,17 @@ let dtGlobal = 0;
 let telaAtual = 'menu'; // menu | carregando | pronto | jogando | gameover
 let rafId = null;
 let fasesLiberadas = 0;
+
+// === ESTADO DO BOSS (FASE 4) ===
+let boss = null;                 // {x, y, w, h, alvoY, velY, rotacao, vida, vivo, entrada, derrota, recuo}
+let bossProjeteis = [];          // {x, y, w, h, vx, scale, pulso, razao}
+let bossParticulas = [];         // {x, y, vx, vy, vida, cor, tamanho}
+let bossExplosoes = [];          // {x, y, raio, vida, cor}
+let bossTempoEntrada = 0;        // cronômetro da entrada (1.5s)
+let bossUltimoTiro = 0;          // cronômetro entre disparos
+let bossIntervaloTiro = 0;       // intervalo atual entre tiros (1.6s-2.2s)
+let bossAvisoCanhao = 0;         // 0.3s aviso antes do tiro
+let bossRecuoAtual = 0;          // valor de recuo do canhão
+let bossDerrota = false;         // chefe explodindo/caindo
+let bossVitoria = false;         // música acabou, jogador venceu
+let bossMusicaAcabou = false;    // flag de evento ended da música

@@ -22,6 +22,18 @@ function resetEstado() {
   geradorDistante = geradorMedia = geradorProxima = 0;
   volumeHistory = [];
   musicaAcabou = false;
+  boss = null;
+  bossProjeteis = [];
+  bossParticulas = [];
+  bossExplosoes = [];
+  bossTempoEntrada = 0;
+  bossUltimoTiro = 0;
+  bossIntervaloTiro = 0;
+  bossAvisoCanhao = 0;
+  bossRecuoAtual = 0;
+  bossDerrota = false;
+  bossVitoria = false;
+  bossMusicaAcabou = false;
 }
 
 function loop(timestamp) {
