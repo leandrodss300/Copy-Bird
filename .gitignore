@@ -2,8 +2,3 @@ dist/
 __pycache__/
 .pytest_cache/
 *.log
-
-# Binários e dados gerados (não subir para o GitHub)
-musicas/
-data/
-capa.png
