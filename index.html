@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copy Bird</title>
+<link rel="stylesheet" href="styles/game.css">
+<link rel="stylesheet" href="styles/menu.css">
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" width="360" height="640"></canvas>
+
+  <button id="sound-toggle" onclick="toggleSound()" aria-pressed="true">🔊 Som: ON</button>
+  <button id="back-menu" onclick="voltarMenu()" hidden>Menu</button>
+  <button id="test-end" onclick="testarFinal()" hidden>Testar final</button>
+  <div id="ready-status" hidden>ESPAÇO ou toque para começar<br><small>A música começa junto com seu primeiro pulo.</small></div>
+
+  <div id="ui">
+    <div id="score-container" style="position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 10; pointer-events: none;">
+      <div id="score">0</div>
+      <div id="fase-recorde" style="font-size: 14px; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.8); color: #ffd700;">🏆 Recorde: 0</div>
+    </div>
+    <div id="game-over">
+      <h2 id="game-over-title">FASE ENCERRADA</h2>
+      <div id="final-score">Pontuação: 0</div>
+      <button onclick="resetGame()">Jogar Novamente</button>
+    </div>
+  </div>
+
+  <div id="instructions">Clique ou ESPAÇO para pular no ritmo!</div>
+  <div id="loading-status" role="status" hidden style="position:absolute;z-index:90;top:48%;left:0;width:100%;text-align:center;background:rgba(0,0,0,.8);padding:12px;pointer-events:none">Carregando música...</div>
+
+  <!-- Menu de seleção de fases -->
+  <div id="menu">
+    <!-- Partículas de notas musicais -->
+    <div class="music-particle" style="left: 10%; top: 30%; animation-delay: 0s;">♪</div>
+    <div class="music-particle" style="left: 40%; top: 60%; animation-delay: 1.5s;">♫</div>
+    <div class="music-particle" style="left: 70%; top: 20%; animation-delay: 3s;">♪</div>
+    <div class="music-particle" style="left: 20%; top: 70%; animation-delay: 4.5s;">♫</div>
+    <div class="music-particle" style="left: 60%; top: 50%; animation-delay: 2s;">♪</div>
+    <div class="music-particle" style="left: 85%; top: 80%; animation-delay: 5s;">♫</div>
+    <div class="music-particle" style="left: 35%; top: 10%; animation-delay: 3.5s;">♪</div>
+    <div class="music-particle" style="left: 50%; top: 90%; animation-delay: 1s;">♫</div>
+    <div class="music-particle" style="left: 15%; top: 50%; animation-delay: 4s;">♪</div>
+    <div class="music-particle" style="left: 90%; top: 30%; animation-delay: 2.5s;">♫</div>
+
+    <div class="logo-container">
+      <!-- Imagem do logo na mesma pasta -->
+      <img id="logo-img" src="capa.png" alt="Copy Bird Logo" onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';">
+      <div id="logo-fallback" style="display:none; font-size: 56px; font-weight: bold; color: #fff; text-shadow: 4px 4px 0 #000, 0 0 20px #ff007f; letter-spacing: 2px;">COPY BIRD</div>
+    </div>
+
+    <!-- Container dos controles: botão Campanha + seletor de fase -->
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; max-width: 220px; margin: 16px auto 0 auto;">
+      <button class="btn-arcade btn-iniciar" onclick="startJogo()">
+        <span class="btn-icon">🎮</span> Campanha
+      </button>
+
+      <!-- Seletor de fases (modo campanha - desbloqueia após passar) -->
+      <div style="width: 100%; max-width: 220px;">
+        <label style="display: block; text-align: center; color: #00f3ff; font-size: 13px; text-shadow: 1px 1px 0 #000; margin-bottom: 8px;">SELECIONAR FASE</label>
+        <select id="fase-teste" style="width: 100%; padding: 8px; font-size: 14px; background: #0a0815; border: 2px solid #ff007f; border-radius: 6px; color: #fff; box-shadow: 4px 4px 0 #000; cursor: pointer;">
+          <option value="0">Fase 1: Neon City</option>
+          <option value="1">Fase 2: Synthwave Sunset 🔒</option>
+          <option value="2">Fase 3: Cyber Overdrive 🔒</option>
+        </select>
+      </div>
+    </div>
+    
+    <div id="file-info"></div><div style="z-index:2;font-size:12px;color:#a8f3ff;margin-top:3px">COPY BIRD • versão de desenvolvimento</div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+<script src="data/rhythm-data.js"></script>
+<script src="src/config.js"></script>
+<script src="src/state.js"></script>
+<script src="src/storage.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/rhythm.js"></script>
+<script src="src/background.js"></script>
+<script src="src/render.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/game-loop.js"></script>
+<script src="src/campaign.js"></script>
+<script src="src/menu.js"></script>
+<script src="src/controls.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

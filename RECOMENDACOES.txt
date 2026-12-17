@@ -1,0 +1,12 @@
+RECOMENDAÇÕES PARA DESENVOLVIMENTO E ECONOMIA DE TOKENS
+
+1. Abra apenas a pasta Copy Bird - Projeto no agente Nemotron.
+2. Instrua-o a ler AGENTS.md primeiro e somente o arquivo indicado pelo mapa. Não envie HTML portátil, MP3, imagem ou dados de ritmo para a IA.
+3. Peça uma alteração por vez, com reprodução e critério objetivo. Ex.: morrer 10 vezes e confirmar que resta uma única música.
+4. Rode testes locais e devolva apenas o resumo e a mensagem de erro relevante. Evite logs completos.
+5. Preserve layout e física ao corrigir áudio; mantenha versão anterior. Não misture refatoração ampla e alteração de regras.
+6. O HTML independente é saída gerada, nunca código-fonte.
+7. Futuro (não implementado): testes de campanha integral, acessibilidade e celular real, interfaces explícitas entre estado/áudio/render se o projeto crescer, persistência de som e ajuste de dificuldade com testes humanos.
+8. Não adicionar quarta fase só porque existe MP3 sem uso. Definir tema e dificuldade antes.
+9. Ao trocar músicas, regenerar ritmo. Não editar base64 à mão. Análise pré-calculada não é BPM.
+10. As regras de .ignore dependem do agente. AGENTS.md orienta explicitamente o que não deve ser lido.

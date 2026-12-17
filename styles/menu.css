@@ -1,0 +1,232 @@
+/* Menu de seleção de música - Estilo Cyberpunk Retro Arcade */
+  #menu {
+    pointer-events: auto;
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #050510;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 50;
+    overflow: hidden;
+  }
+
+  /* Fundo com cidade cyberpunk e notas musicais flutuantes */
+  #menu::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: 
+      radial-gradient(circle at 70% 20%, rgba(255,0,127,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 30% 80%, rgba(0,243,255,0.1) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Partículas de notas musicais flutuantes */
+  .music-particle {
+    position: absolute;
+    color: #ff007f;
+    font-size: 24px;
+    filter: drop-shadow(1px 1px 0 rgba(0,243,255,0.4));
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    animation: floatParticle linear infinite;
+  }
+  @keyframes floatParticle {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.4; }
+    100% { transform: translateY(-680px) rotate(15deg); opacity: 0; }
+  }
+
+  /* Animação sutil de respiração na arte de capa */
+  @keyframes breath {
+    0%, 100% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 20px rgba(255,0,127,0.6)); }
+    50% { transform: scale(1.02) translateY(-3px); filter: drop-shadow(0 0 30px rgba(255,0,127,0.9)); }
+  }
+  .logo-container img {
+    animation: breath 4s ease-in-out infinite;
+  }
+
+  /* Logo com efeito de mistura nas bordas e degradê na parte inferior */
+  .logo-container {
+    position: relative;
+    z-index: 2;
+    margin-bottom: 15px;
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    justify-content: center;
+  }
+  .logo-container img {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 0 20px rgba(255,0,127,0.6));
+    /* Degradê transparente na parte inferior para fundir com o fundo escuro */
+    -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+    transition: all 0.4s ease;
+  }
+  .logo-container img:hover {
+    -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+    filter: drop-shadow(0 0 30px rgba(255,0,127,0.9));
+  }
+  #logo-fallback {
+    display: none;
+    font-size: 60px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 4px 4px 0 #000, 0 0 25px #ff007f;
+    letter-spacing: 3px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Botões estilo arcade retro com bordas brilhantes */
+  .btn-arcade {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+    border: 4px solid #000;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 6px 6px 0 #000;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+    font-family: 'Arial', sans-serif;
+    width: 220px;
+    text-align: center;
+    margin: 0 auto;
+    white-space: nowrap;
+    display: block;
+    line-height: 1;
+  }
+  /* Removido efeito de traços - botão limpo */
+  .btn-arcade::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transform: translateX(-100%);
+    transition: 0.4s;
+  }
+  .btn-arcade:hover::before {
+    transform: translateX(100%);
+  }
+
+  /* Botão Escolher Música - Rosa Cyberpunk */
+  .btn-musica {
+    background: #ff007f;
+    color: #fff;
+  }
+  .btn-musica:hover {
+    background: #00f3ff;
+    color: #000;
+    box-shadow: 8px 8px 0 #000, 0 0 25px rgba(0,243,255,0.7);
+    transform: translateY(-2px);
+  }
+  .btn-musica:active {
+    transform: translate(2px, 2px);
+    box-shadow: 4px 4px 0 #000;
+  }
+
+  /* Botão Iniciar Fase - Azul Ciano */
+  .btn-iniciar {
+    background: #00f3ff;
+    color: #000;
+  }
+  .btn-iniciar:hover {
+    background: #ff007f;
+    color: #fff;
+    box-shadow: 8px 8px 0 #000, 0 0 25px rgba(255,0,127,0.7);
+    transform: translateY(-2px);
+  }
+  .btn-iniciar:active {
+    transform: translate(2px, 2px);
+    box-shadow: 4px 4px 0 #000;
+  }
+
+  /* Ícones nos botões */
+  .btn-icon {
+    font-size: 32px;
+    filter: drop-shadow(1px 1px 0 #000);
+  }
+
+  /* Menu-group - botões lado a lado com setas */
+  .menu-group {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+    max-width: 400px;
+    margin: 15px auto;
+  }
+
+  /* BPM entre logo e botões - largura uniforme */
+  #file-info {
+    margin-top: 15px;
+    font-size: 16px;
+    text-shadow: 1px 1px 0 #000;
+    color: #00f3ff;
+    position: relative;
+    z-index: 2;
+  }
+
+  #sound-toggle {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    pointer-events: auto;
+    padding: 6px 12px;
+    font-size: 15px;
+    background: #ffd700;
+    border: 2px solid #000;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #000;
+    box-shadow: 2px 2px 0 #000;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  #sound-toggle:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 #000;
+  }
+  #game-container { flex: 0 0 auto; transform: scale(var(--game-scale, 1)); }
+  #game-over { width: 310px; max-width: 310px; padding: 16px; }
+  #game-over h2 { font-size: 27px; margin-bottom: 6px; }
+  #game-over #final-score { margin-bottom: 8px; font-size: 20px; }
+  #score-container { top: 56px !important; }
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  #game-container { overflow: hidden; overflow: clip; }
+  #menu { overflow: hidden; overflow: clip; contain: paint; overscroll-behavior: none; }
+  #menu .music-particle { top: 100% !important; }
+  .logo-container img { max-height: 340px; object-fit: contain; }
+  #file-info { padding: 0 12px; min-height: 20px; }
+  #test-end { position:absolute; z-index:100; top:42px; left:12px; padding:5px 7px; font-size:11px; }
+  #ready-status { position:absolute; z-index:90; top:32%; left:0; width:100%; text-align:center; pointer-events:none; background:rgba(0,0,0,.75); padding:12px; font-size:18px; }
+  #game-container { touch-action:none; }
+  canvas { touch-action:none; }
+  #instructions { bottom:20px; }
+  #back-menu { position: absolute; top: 12px; left: 12px; z-index: 100; font-size: 13px; padding: 6px 9px; }
+  #game-over .btn-arcade { max-width: 100%; }
