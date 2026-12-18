@@ -16,12 +16,6 @@ document.addEventListener('visibilitychange', () => {
 
 // === CONTROLES ===
 window.addEventListener('keydown', (e) => {
-  // Na tela de vitória do boss, ESPAÇO ou ESC voltam ao menu
-  if (bossVitoria && (e.code === 'Space' || e.code === 'Escape')) {
-    e.preventDefault();
-    voltarMenu();
-    return;
-  }
   if (e.code === 'Escape' && telaAtual !== 'menu') { e.preventDefault(); voltarMenu(); return; }
   if (e.code === 'Space' && ['pronto','jogando'].includes(telaAtual)) {
     e.preventDefault();
@@ -29,10 +23,14 @@ window.addEventListener('keydown', (e) => {
   }
 });
 canvas.addEventListener('pointerdown', (e) => {
-  // Na tela de vitória do boss, clique volta ao menu
+  // Na tela de vitória do boss, clique volta ao menu apenas após 1.5s
   if (bossVitoria) {
+    if (tempoVitoria >= 1.5) {
+      e.preventDefault();
+      voltarMenu();
+      return;
+    }
     e.preventDefault();
-    voltarMenu();
     return;
   }
   if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;

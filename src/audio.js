@@ -78,21 +78,14 @@ async function playTrack(url, kind, prepareOnly = false) {
   const valid = () => token === transition && currentTrack === media;
   media.onwaiting = () => { if (valid()) trackWaiting = true; };
   media.onplaying = () => { if (valid()) { trackWaiting = false; lastTime = null; } };
-  // trava booleana para não processar o fim da música mais de uma vez
-  let bossFinalizado = false;
+  // NOTA: não usamos onended para o boss. O fim da batalha é controlado por
+  // cronômetro puro no loop do jogo (tempoRestante), evitando travamento ao
+  // trocar de aba ou quando o evento de áudio não dispara no navegador.
   media.onended = () => {
-    if (!valid() || kind !== 'fase' || telaAtual !== 'jogando') return;
-    if (FASES[faseAtual]?.tipoObstaculo === 'boss') {
-      // Fase boss: não encerra imediatamente; inicia animação de derrota (explosões + queda)
-      if (!bossFinalizado) {
-        bossFinalizado = true;
-        bossMusicaAcabou = true;
-        // Garante que a música pare completamente e não tente tocar novamente
-        try { currentTrack.pause(); } catch (_) {}
-      }
-      return;
+    if (!valid() || kind !== 'fase') return;
+    if (FASES[faseAtual]?.tipoObstaculo !== 'boss') {
+      endPhase(true);
     }
-    endPhase(true);
   };
   media.onerror = () => {
     if (!valid()) return;

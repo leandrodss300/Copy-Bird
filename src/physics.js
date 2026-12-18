@@ -220,6 +220,7 @@ function spawnBoss() {
   bossRecuoAtual = 0;
   bossMusicaDuracao = currentTrack ? currentTrack.duration : 0; // duração total da música
   bossMusicaTempoInicio = Date.now() / 1000; // tempo em que a música começou a tocar
+  tempoRestanteMusica = bossMusicaDuracao > 0 ? bossMusicaDuracao : 45; // cronômetro puro (s)
   // Garante que a música do boss NÃO repita (loop = false)
   if (currentTrack) currentTrack.loop = false;
 
@@ -249,15 +250,20 @@ function atualizarBoss(dt) {
     }
   }
 
-  // --- Verifica se a música acabou para iniciar estado morrendo ---
-  if (bossMusicaAcabou && !bossDerrotado && !boss.morrendo && !boss.vitoria) {
-    bossDerrotado = true; // trava: só inicia a morte uma vez
-    boss.morrendo = true;
-    boss.vivo = false;
-    boss.tempoMorrendo = 0;
-    bossProjeteis = []; // limpa projéteis ativos
-    boss.derrota = true; // mantém compatibilidade com verificações existentes
-    // Não chama endPhase aqui; será chamado quando a queda terminar
+  // --- Verifica se o cronômetro da música chegou ao fim para iniciar estado morrendo ---
+  if (tempoRestanteMusica > 0 && !bossDerrotado && !boss.morrendo && !boss.vitoria) {
+    tempoRestanteMusica = Math.max(0, tempoRestanteMusica - dt);
+    if (tempoRestanteMusica <= 0) {
+      bossDerrotado = true; // trava: só inicia a morte uma vez
+      boss.morrendo = true;
+      boss.vivo = false;
+      boss.tempoMorrendo = 0;
+      bossProjeteis = []; // limpa projéteis ativos
+      boss.derrota = true; // mantém compatibilidade com verificações existentes
+      // Para a música imediatamente para não tocar novamente
+      try { if (currentTrack) currentTrack.pause(); } catch (_) {}
+      // Não chama endPhase aqui; será chamado quando a queda terminar
+    }
   }
 
   // --- Estado morrendo: explosões + queda + tremor ---
@@ -298,6 +304,7 @@ function atualizarBoss(dt) {
     if (boss.y > canvas.height + boss.h || boss.tempoMorrendo >= 3.5) {
       boss.vitoria = true;
       bossVitoria = true; // variável global para render e controls
+      tempoVitoria = 0;   // zera cronômetro de bloqueio de clique
       boss.vivo = false;
       screenShakeX = 0;
       screenShakeY = 0;
@@ -341,13 +348,9 @@ function atualizarBoss(dt) {
     if (boss.y > yMax) boss.y = yMax;
 
     // --- Modo Fúria: últimos 15s da música (ataques mais rápidos) ---
-    const tempoAgora = Date.now() / 1000;
-    const tempoMusicaPassado = bossMusicaDuracao > 0 ? tempoAgora - bossMusicaTempoInicio : 0;
-    const tempoRestante = bossMusicaDuracao > 0 ? bossMusicaDuracao - tempoMusicaPassado : 999;
-
-    if (tempoRestante < 15 && !bossModoFuria) {
+    if (tempoRestanteMusica < 15 && !bossModoFuria) {
       bossModoFuria = true;
-    } else if (tempoRestante >= 15 && bossModoFuria) {
+    } else if (tempoRestanteMusica >= 15 && bossModoFuria) {
       bossModoFuria = false;
     }
 

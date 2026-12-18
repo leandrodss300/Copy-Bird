@@ -44,6 +44,8 @@ function resetEstado() {
   bossTempoRajada = 0;
   bossTirosRajada = 0;
   bossDerrotado = false;
+  tempoRestanteMusica = 0;
+  tempoVitoria = 0;
 
   // Garante que a tela de vitória seja limpa ao reiniciar
   bossVitoria = false;
@@ -63,6 +65,7 @@ function loop(timestamp) {
     if (bossVitoria) {
       // Tela de vitória: não executa update(dt) para evitar erro silencioso
       // Apenas desenha o cenário estático + mensagem de vitória no canvas
+      tempoVitoria += dt;
       try {
         drawBackground();
         drawGround();
