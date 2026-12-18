@@ -72,8 +72,12 @@ function update(dt) {
 
   // === LÓGICA DO BOSS (FASE 4) ===
   if (fase.tipoObstaculo === 'boss') {
-    if (boss === null) spawnBoss();
-    atualizarBoss(dt);
+    try {
+      if (boss === null) spawnBoss();
+      atualizarBoss(dt);
+    } catch (e) {
+      console.error('Erro na lógica do boss:', e);
+    }
   }
 
   // 7. Canos se movem para a esquerda com velocidade dinâmica
@@ -336,25 +340,29 @@ function gerarParticulasPropulsor(dt) {
 function dispararBoss() {
   if (!boss) return;
 
-  // Projétil nasce da BOCA DO CANHÃO na ESQUERDA do chefe (sprite virado para a esquerda)
-  const px = boss.x + bossRecuoAtual; // boca do canhão na extremidade esquerda com recuo
-  const py = boss.y + boss.h / 2;
-  // Velocidade justa: suficiente para ser perigosa, mas com espaço para desviar
-  const velocidade = 150 + Math.random() * 60; // 150-210 px/s
+  try {
+    // Projétil nasce da BOCA DO CANHÃO na ESQUERDA do chefe (sprite virado para a esquerda)
+    const px = boss.x + bossRecuoAtual; // boca do canhão na extremidade esquerda com recuo
+    const py = boss.y + boss.h / 2;
+    // Velocidade justa: suficiente para ser perigosa, mas com espaço para desviar
+    const velocidade = 150 + Math.random() * 60; // 150-210 px/s
 
-  const wBase = 24;   // tamanho físico normal; render escala visualmente via cameraScale
-  const hBase = 24;
-  bossProjeteis.push({
-    x: px,
-    y: py,
-    w: wBase * 0.3,
-    h: hBase * 0.3,
-    vx: -velocidade,
-    scale: 0.3, // escala inicial pequena
-    pulso: 0,
-    nascimento: 0,
-    ativo: true,
-  });
+    const wBase = 24;   // tamanho físico normal; render escala visualmente via cameraScale
+    const hBase = 24;
+    bossProjeteis.push({
+      x: px,
+      y: py,
+      w: wBase * 0.3,
+      h: hBase * 0.3,
+      vx: -velocidade,
+      scale: 0.3, // escala inicial pequena
+      pulso: 0,
+      nascimento: 0,
+      ativo: true,
+    });
+  } catch (e) {
+    console.error('Erro ao disparar projétil do boss:', e);
+  }
 }
 
 function atualizarProjeteis(dt) {

@@ -314,13 +314,16 @@ function drawBossProjeteis() {
     if (imgProjetil.complete && imgProjetil.naturalWidth > 0) {
       ctx.drawImage(imgProjetil, -w / 2, -h / 2, w, h);
     } else {
-      ctx.fillStyle = '#00f3ff';
+      // Fallback: esfera de energia neon (magenta e amarelo) caso a imagem não carregue
+      const gradienteFallback = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+      gradienteFallback.addColorStop(0, '#ffffff');
+      gradienteFallback.addColorStop(0.35, '#ff007f');
+      gradienteFallback.addColorStop(0.7, '#ffd700');
+      gradienteFallback.addColorStop(1, 'rgba(255, 215, 0, 0)');
+      ctx.fillStyle = gradienteFallback;
       ctx.beginPath();
       ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
     }
 
     ctx.restore();
@@ -365,15 +368,16 @@ function drawBossExplosoes() {
 
 function drawBossAvisoCanhao() {
   if (!boss || bossAvisoCanhao <= 0) return;
-  // Aviso brilhante (0.3s) na BOCA DO CANHÃO (esquerda) antes de atirar
+  // Aviso brilhante (0.3s) pequeno e encostado na ponta do canhão (esquerda) antes de atirar
   const alfa = bossAvisoCanhao / 0.3;
   const px = boss.x;
   const py = boss.y + boss.h / 2;
-  ctx.fillStyle = `rgba(255, 255, 255, ${alfa * 0.8})`;
+  const raio = 3 + alfa * 2; // bem menor, encostada na ponta do canhão
+  ctx.fillStyle = `rgba(255, 255, 255, ${alfa * 0.9})`;
   ctx.shadowColor = '#ffffff';
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 8;
   ctx.beginPath();
-  ctx.arc(px, py, 6 + alfa * 4, 0, Math.PI * 2);
+  ctx.arc(px, py, raio, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
 }
