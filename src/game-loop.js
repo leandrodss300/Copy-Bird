@@ -56,13 +56,22 @@ function loop(timestamp) {
   } else {
     const dt = lastTime === null ? 0 : Math.max(0, Math.min(0.05, (timestamp - lastTime) / 1000));
     lastTime = timestamp;
-    update(dt);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawBackground(); drawObstacles(); drawBird(); drawGround();
 
-    // Desenha tela de vitória diretamente no canvas quando o chefe sai da tela
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
     if (bossVitoria) {
-      drawVitoriaBoss();
+      // Tela de vitória: não executa update(dt) para evitar erro silencioso
+      // Apenas desenha o cenário estático + mensagem de vitória no canvas
+      try {
+        drawBackground();
+        drawGround();
+        drawVitoriaBoss();
+      } catch (e) {
+        console.error('Erro ao desenhar vitória:', e);
+      }
+    } else {
+      update(dt);
+      drawBackground(); drawObstacles(); drawBird(); drawGround();
     }
   }
   if (telaAtual === 'jogando') rafId = requestAnimationFrame(loop);
