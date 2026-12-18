@@ -61,6 +61,9 @@ let telaAtual = 'menu'; // menu | carregando | pronto | jogando | gameover
 let rafId = null;
 let fasesLiberadas = 0;
 
+// Escala de câmera (zoom). 1.0 = normal, 0.65-0.7 = zoom out na fase boss
+let cameraScale = 1.0;
+
 // === ESTADO DO BOSS (FASE 4) ===
 let boss = null;                 // {x, y, w, h, alvoY, velY, rotacao, vida, vivo, entrada, derrota, recuo}
 let bossProjeteis = [];          // {x, y, w, h, vx, scale, pulso, razao}

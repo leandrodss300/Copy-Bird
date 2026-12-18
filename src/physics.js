@@ -165,10 +165,20 @@ function checkCollision() {
 // ============================================================================
 
 function spawnBoss() {
-  const w = 160;
-  const h = 110;
-  const x = canvas.width + 40; // começa fora da borda direita
-  const y = canvas.height / 2 - h / 2;
+  const fase = FASES[faseAtual];
+  const zoom = (fase && fase.tipoObstaculo === 'boss') ? cameraScale : 1.0;
+
+  // Aplica zoom out suave na fase boss (área de jogo ampliada na tela vertical)
+  cameraScale = 0.7;
+
+  // Com zoom out (0.7), o mundo virtual fica maior que o canvas visível
+  const mundoW = canvas.width / cameraScale;
+  const mundoH = canvas.height / cameraScale;
+
+  const w = 150;   // largura do chefe no mundo virtual
+  const h = 105;   // altura do chefe no mundo virtual
+  const x = mundoW + 40; // começa fora da borda direita do mundo virtual
+  const y = mundoH / 2 - h / 2;
 
   boss = {
     x: x,
@@ -186,13 +196,18 @@ function spawnBoss() {
     recuo: 0,
     tempoEntrada: 0,
     velocidadeEntrada: 180, // px/s deslizando da direita
-    posXFinal: canvas.width - w - 40, // posição fixa na lateral direita
+    posXFinal: mundoW - w - 40, // posição fixa na lateral direita do mundo virtual
   };
   bossTempoEntrada = 0;
   bossUltimoTiro = 0;
   bossIntervaloTiro = 1.6 + Math.random() * 0.6; // 1.6s a 2.2s
   bossAvisoCanhao = 0.3; // aviso antes do PRIMEIRO tiro
   bossRecuoAtual = 0;
+
+  // Posiciona o jogador na borda esquerda do mundo virtual
+  bird.x = 30;
+  bird.y = mundoH / 2;
+  bird.velocidadeY = 0;
 }
 
 function atualizarBoss(dt) {
@@ -324,14 +339,17 @@ function gerarParticulasPropulsor(dt) {
 
 function dispararBoss() {
   if (!boss) return;
-  // Projétil nasce da ponta do canhão (borda direita do chefe, centro vertical)
-  const px = boss.x + boss.w - bossRecuoAtual; // ponta do canhão com recuo
+  const fase = FASES[faseAtual];
+  const zoom = (fase && fase.tipoObstaculo === 'boss') ? cameraScale : 1.0;
+
+  // Projétil nasce da BOCA DO CANHÃO na ESQUERDA do chefe (sprite virado para a esquerda)
+  const px = boss.x + bossRecuoAtual; // boca do canhão na extremidade esquerda com recuo
   const py = boss.y + boss.h / 2;
   // Velocidade justa: suficiente para ser perigosa, mas com espaço para desviar
   const velocidade = 150 + Math.random() * 60; // 150-210 px/s
 
-  const wBase = 24;
-  const hBase = 24;
+  const wBase = 24 / zoom;   // proporcional ao zoom out
+  const hBase = 24 / zoom;
   bossProjeteis.push({
     x: px,
     y: py,

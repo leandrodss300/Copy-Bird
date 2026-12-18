@@ -253,11 +253,6 @@ function drawBoss() {
     ctx.fill();
   }
 
-  // Destaque nos propulsores (parte inferior)
-  ctx.fillStyle = 'rgba(255, 215, 0, 0.5)';
-  ctx.fillRect(-boss.w / 2 + 10, boss.h / 2 - 8, boss.w * 0.3, 8);
-  ctx.fillRect(boss.w / 2 - boss.w * 0.3 - 10, boss.h / 2 - 8, boss.w * 0.3, 8);
-
   ctx.restore();
   ctx.shadowBlur = 0;
 }
@@ -362,9 +357,9 @@ function drawBossExplosoes() {
 
 function drawBossAvisoCanhao() {
   if (!boss || bossAvisoCanhao <= 0) return;
-  // Aviso brilhante (0.3s) na ponta do canhão antes de atirar
+  // Aviso brilhante (0.3s) na BOCA DO CANHÃO (esquerda) antes de atirar
   const alfa = bossAvisoCanhao / 0.3;
-  const px = boss.x + boss.w;
+  const px = boss.x;
   const py = boss.y + boss.h / 2;
   ctx.fillStyle = `rgba(255, 255, 255, ${alfa * 0.8})`;
   ctx.shadowColor = '#ffffff';
