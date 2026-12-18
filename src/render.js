@@ -438,3 +438,33 @@ function drawVitoriaBoss() {
   ctx.arc(canvas.width / 2, canvas.height / 2 + 100, 10 + brilho * 5, 0, Math.PI * 2);
   ctx.fill();
 }
+
+// Desenha círculos de debug das hitboxes (apenas quando DEBUG_HITBOX === true)
+// Verde = pássaro, Vermelho = projétil
+function drawDebugHitbox(cxPassaro, cyPassaro, raioPassaro, cxProjetil, cyProjetil, raioProjetil) {
+  if (!DEBUG_HITBOX) return;
+
+  // Círculo do pássaro (verde)
+  ctx.save();
+  ctx.strokeStyle = '#00ff00';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#00ff00';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(cxPassaro, cyPassaro, raioPassaro, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // Círculo do projétil (vermelho)
+  ctx.save();
+  ctx.strokeStyle = '#ff0000';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#ff0000';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(cxProjetil, cyProjetil, raioProjetil, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}

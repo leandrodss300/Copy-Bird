@@ -575,6 +575,13 @@ function dispararBoss() {
 }
 
 function atualizarProjeteis(dt) {
+  const fase = FASES[faseAtual];
+  const isBoss = fase && fase.tipoObstaculo === 'boss';
+  const zoom = isBoss ? cameraScale : 1.0; // escala de câmera aplicada ao desenho
+
+  // Raio de colisão do pássaro: 70% do raio visual (metade da largura), já escalado
+  const raioPassaro = 0.70 * (bird.width / 2) * zoom;
+
   for (let i = bossProjeteis.length - 1; i >= 0; i--) {
     const p = bossProjeteis[i];
     p.nascimento = (p.nascimento || 0) + dt;
@@ -584,25 +591,37 @@ function atualizarProjeteis(dt) {
     // Cresce de escala 0.3 até 1.0 nos primeiros 0.3s
     if (p.scale < 1) {
       p.scale = Math.min(1, p.scale + dt * 1.5);
-      p.w = 24 * p.scale;
-      p.h = 24 * p.scale;
     }
 
-    // Pulsação de tamanho
+    // Pulsação de tamanho (sutil, não afeta hitbox significativamente)
     p.pulso += dt * 6;
     const pulsoScale = 1 + Math.sin(p.pulso) * 0.08;
 
+    // Tamanho visual final do projétil: base 24px * escala * pulso * zoom da câmera
+    const raioProjetil = 0.55 * (24 / 2) * p.scale * pulsoScale * zoom;
+
     // Remove se saiu da tela por qualquer borda
-    if (p.x + p.w < 0 || p.x > canvas.width + 100 || p.y > canvas.height + 50 || p.y < -50) {
+    if (p.x + raioProjetil < 0 || p.x > canvas.width + raioProjetil || p.y > canvas.height + raioProjetil || p.y < -raioProjetil) {
       bossProjeteis.splice(i, 1);
       continue;
     }
 
-    // Colisão com o pássaro (apenas se não estiver em derrota/vitória e não invulnerável)
+    // Colisão circular: centro do pássaro vs centro do projétil
     if (!boss.derrota && !boss.vitoria && !bossVitoria) {
-      if (bird.x + bird.width > p.x + 6 && bird.x < p.x + p.w - 6 &&
-          bird.y + bird.height > p.y + 6 && bird.y < p.y + p.h - 6) {
+      const cxPassaro = bird.x + bird.width / 2;
+      const cyPassaro = bird.y + bird.height / 2;
+      const dx = cxPassaro - p.x;
+      const dy = cyPassaro - p.y;
+      const distancia = Math.hypot(dx, dy);
+      const raioCombinado = raioPassaro + raioProjetil;
+
+      if (distancia < raioCombinado) {
         endPhase(false);
+      }
+
+      // Debug: desenhar hitboxes se a flag estiver ativa
+      if (DEBUG_HITBOX && typeof drawDebugHitbox === 'function') {
+        drawDebugHitbox(cxPassaro, cyPassaro, raioPassaro, p.x, p.y, raioProjetil);
       }
     }
   }

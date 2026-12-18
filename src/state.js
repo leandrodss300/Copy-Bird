@@ -61,6 +61,9 @@ let telaAtual = 'menu'; // menu | carregando | pronto | jogando | gameover
 let rafId = null;
 let fasesLiberadas = 0;
 
+// Flag de debug para visualizar hitboxes (círculos verdes no pássaro, vermelhos nos projéteis)
+const DEBUG_HITBOX = false;
+
 // Escala de câmera (zoom). 1.0 = normal, 0.65-0.7 = zoom out na fase boss
 let cameraScale = 1.0;
 
