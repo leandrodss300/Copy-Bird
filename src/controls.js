@@ -9,8 +9,11 @@ document.addEventListener('visibilitychange', () => {
   const media = currentTrack;
   if (!media || telaAtual !== 'jogando') return;
   if (document.hidden) media.pause();
-  else media.play().catch(() => {
-    if (currentTrack === media && telaAtual === 'jogando') endPhase(false, 'Não foi possível retomar a música.');
+  else if (media.ended && FASES[faseAtual]?.tipoObstaculo === 'boss') iniciarDerrotaBoss();
+  else if (!boss?.morrendo && !bossVitoria) media.play().catch(() => {
+    if (currentTrack === media && telaAtual === 'jogando' && !boss?.morrendo && !bossVitoria) {
+      endPhase(false, 'Não foi possível retomar a música.');
+    }
   });
 });
 

@@ -78,6 +78,7 @@ let bossDerrota = false;         // chefe explodindo/caindo
 let bossVitoria = false;         // música acabou, jogador venceu
 let bossMusicaAcabou = false;    // flag de evento ended da música
 let bossMorrendo = false;        // chefe em estado de derrota (explosões + queda)
+let bossTempoProximaExplosao = 0;
 let tempoMorrendo = 0;           // cronômetro do estado morrendo (3.5s)
 let bossDerrotado = false;       // trava booleana: música já acabou e morte iniciada
 let bossModoFuria = false;       // modo fúria nos últimos 15s da música

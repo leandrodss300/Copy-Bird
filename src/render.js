@@ -235,6 +235,7 @@ function drawBoss() {
 
   const zoom = (FASES[faseAtual]?.tipoObstaculo === 'boss') ? cameraScale : 1.0;
   const escalaFinal = zoom * (boss.escalaPulso || 1.0);
+  const flashBranco = boss.morrendo && Math.sin(Date.now() * 0.02) > 0.9;
 
   // Aplica recuo na posição X (empurra levemente para a direita ao atirar)
   const xDesenho = boss.x + bossRecuoAtual;
@@ -252,26 +253,25 @@ function drawBoss() {
 
   // Desenha a imagem do chefe (já virada para a esquerda) ou fallback
   if (imgBoss.complete && imgBoss.naturalWidth > 0) {
+    ctx.save();
+    if (flashBranco) {
+      ctx.filter = 'brightness(0) invert(1)';
+    }
     ctx.drawImage(imgBoss, -boss.w / 2, -boss.h / 2, boss.w, boss.h);
+    ctx.restore();
   } else {
     // Fallback: retângulo neon caso a imagem não carregue
-    ctx.fillStyle = modoFuria ? '#ff0000' : '#ff007f';
+    ctx.fillStyle = flashBranco ? '#ffffff' : (modoFuria ? '#ff0000' : '#ff007f');
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
     ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
     ctx.strokeRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
     // Olhos do chefe (fallback)
-    ctx.fillStyle = '#00f3ff';
+    ctx.fillStyle = flashBranco ? '#ffffff' : '#00f3ff';
     ctx.beginPath();
     ctx.arc(-boss.w / 4, -boss.h / 4, 6, 0, Math.PI * 2);
     ctx.arc(boss.w / 4, -boss.h / 4, 6, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  // Flash branco durante explosões no estado morrendo
-  if (boss.morrendo && Math.sin(Date.now() * 0.02) > 0.9) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
   }
 
   ctx.restore();
@@ -422,17 +422,14 @@ function drawVitoriaBoss() {
   ctx.fillText(titulo, 0, 0);
   ctx.restore();
 
-  // Aviso para voltar ao menu (tamanho dinâmico, quebrado em duas linhas se necessário)
+  // Aviso para voltar ao menu
   ctx.fillStyle = '#00f3ff';
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 2;
   ctx.font = `bold ${tamSubtitulo}px Arial`;
-  const aviso1 = 'Clique ou aperte ESPAÇO';
-  const aviso2 = 'para voltar ao Menu';
-  ctx.strokeText(aviso1, canvas.width / 2, canvas.height / 2 + 20);
-  ctx.fillText(aviso1, canvas.width / 2, canvas.height / 2 + 20);
-  ctx.strokeText(aviso2, canvas.width / 2, canvas.height / 2 + 50);
-  ctx.fillText(aviso2, canvas.width / 2, canvas.height / 2 + 50);
+  const aviso = 'Clique para voltar ao Menu';
+  ctx.strokeText(aviso, canvas.width / 2, canvas.height / 2 + 35);
+  ctx.fillText(aviso, canvas.width / 2, canvas.height / 2 + 35);
 
   // Círculo piscante abaixo do aviso
   const brilho = Math.abs(Math.sin(Date.now() * 0.008));

@@ -35,6 +35,7 @@ function resetEstado() {
   bossDerrota = false;
   bossMusicaAcabou = false;
   bossMorrendo = false;
+  bossTempoProximaExplosao = 0;
   tempoMorrendo = 0;
   bossModoFuria = false;
   screenShakeX = 0;
@@ -54,7 +55,11 @@ function resetEstado() {
 function loop(timestamp) {
   rafId = null;
   if (telaAtual !== 'jogando') return;
-  if (document.hidden || trackWaiting || (currentTrack && currentTrack.paused)) {
+  if (FASES[faseAtual]?.tipoObstaculo === 'boss' && currentTrack?.ended) {
+    iniciarDerrotaBoss();
+  }
+  const bossSequenceActive = boss?.morrendo || bossVitoria;
+  if (document.hidden || (!bossSequenceActive && (trackWaiting || (currentTrack && currentTrack.paused)))) {
     lastTime = null;
   } else {
     const dt = lastTime === null ? 0 : Math.max(0, Math.min(0.05, (timestamp - lastTime) / 1000));

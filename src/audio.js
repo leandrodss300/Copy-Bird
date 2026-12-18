@@ -11,12 +11,34 @@ let trackObjectURL = null;
 let analyser = null;
 let dataArray = null;
 let musicEnabled = true;
+let bossExplosionSounds = [];
+let bossExplosionSoundIndex = 0;
 let bpm = 120;
 let volumeHistory = [];
 let musicaAcabou = false;
 
+function getAudioAssetSource(url) {
+  const filename = url.split('/').pop();
+  const embedded = document.getElementById('track-' + filename);
+  return embedded ? `data:audio/mpeg;base64,${embedded.textContent.trim()}` : url;
+}
+
+function preloadBossExplosionSounds() {
+  if (bossExplosionSounds.length) return;
+  const source = getAudioAssetSource('musicas/sound.mp3');
+  bossExplosionSounds = Array.from({length: 3}, () => {
+    const sound = new Audio(source);
+    sound.preload = 'auto';
+    sound.volume = 0.75;
+    sound.addEventListener('error', () => console.error('Não foi possível carregar musicas/sound.mp3.'));
+    sound.load();
+    return sound;
+  });
+}
+
 // Uma faixa por vez; todas as transições invalidam callbacks antigos.
 function initAudio() {
+  preloadBossExplosionSounds();
   try {
     if (!audioCtx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -78,14 +100,10 @@ async function playTrack(url, kind, prepareOnly = false) {
   const valid = () => token === transition && currentTrack === media;
   media.onwaiting = () => { if (valid()) trackWaiting = true; };
   media.onplaying = () => { if (valid()) { trackWaiting = false; lastTime = null; } };
-  // NOTA: não usamos onended para o boss. O fim da batalha é controlado por
-  // cronômetro puro no loop do jogo (tempoRestante), evitando travamento ao
-  // trocar de aba ou quando o evento de áudio não dispara no navegador.
   media.onended = () => {
     if (!valid() || kind !== 'fase') return;
-    if (FASES[faseAtual]?.tipoObstaculo !== 'boss') {
-      endPhase(true);
-    }
+    if (FASES[faseAtual]?.tipoObstaculo === 'boss') iniciarDerrotaBoss();
+    else endPhase(true);
   };
   media.onerror = () => {
     if (!valid()) return;
@@ -124,6 +142,7 @@ function toggleSound() {
   soundToggle.textContent = musicEnabled ? '🔊 Som: ON' : '🔇 Som: OFF';
   soundToggle.setAttribute('aria-pressed', String(musicEnabled));
   soundToggle.style.background = musicEnabled ? '#ffd700' : '#888';
+  for (const sound of bossExplosionSounds) sound.muted = !musicEnabled;
   initAudio();
   if (masterSfx) masterSfx.gain.value = musicEnabled ? 1 : 0;
   if (trackGain) trackGain.gain.value = musicEnabled ? 1 : 0;
@@ -132,6 +151,19 @@ function toggleSound() {
 }
 
 function playSound(type) {
+  if (type === 'explosion') {
+    if (!musicEnabled) return;
+    preloadBossExplosionSounds();
+    const preferred = bossExplosionSounds[bossExplosionSoundIndex];
+    const sound = preferred.paused || preferred.ended
+      ? preferred
+      : bossExplosionSounds.find(candidate => candidate.paused || candidate.ended) || preferred;
+    bossExplosionSoundIndex = (bossExplosionSounds.indexOf(sound) + 1) % bossExplosionSounds.length;
+    sound.currentTime = 0;
+    sound.muted = false;
+    sound.play().catch(err => console.warn('Não foi possível reproduzir musicas/sound.mp3:', err));
+    return;
+  }
   if (!musicEnabled || !audioCtx || !masterSfx) return;
 
   const osc = audioCtx.createOscillator();

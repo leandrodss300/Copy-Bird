@@ -7,7 +7,7 @@ s = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m:
     "<style>\n" + (ROOT / m[1]).read_text(encoding="utf-8") + "</style>", s)
 s = s.replace('src="capa.png"', 'src="data:image/png;base64,' +
     base64.b64encode((ROOT / "capa.png").read_bytes()).decode() + '"')
-tracks = ["menu.mp3", "fase1.mp3", "fase2.mp3", "fase3.mp3"]
+tracks = ["menu.mp3", "fase1.mp3", "fase2.mp3", "fase3.mp3", "sound.mp3"]
 payload = "\n".join('<script type="application/octet-stream" id="track-' + n + '">' +
     base64.b64encode((ROOT / "musicas" / n).read_bytes()).decode() + '</script>' for n in tracks)
 s = re.sub(r'<script src="([^"]+)"></script>', lambda m:

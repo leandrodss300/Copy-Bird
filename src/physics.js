@@ -34,6 +34,13 @@ function update(dt) {
 
   dtGlobal = dt; // disponibiliza para analisarRitmo
 
+  const fase = FASES[faseAtual];
+  if (fase.tipoObstaculo === 'boss' && boss?.morrendo) {
+    atualizarBoss(dt);
+    atualizarParticulasBoss(dt);
+    return;
+  }
+
   // 1. Analisa ritmo da música em tempo real
   analisarRitmo();
 
@@ -57,8 +64,6 @@ function update(dt) {
   // 4. Chão se move com velocidade dinâmica
   groundScroll = (groundScroll + velocidadeChaoAtual * dt) % 40;
 
-  const fase = FASES[faseAtual];
-
   // 6. Spawn de canos (apenas se não for fase boss)
   if (fase.tipoObstaculo !== 'boss') {
     tempoFase += dt;
@@ -75,6 +80,10 @@ function update(dt) {
     try {
       if (boss === null) spawnBoss();
       atualizarBoss(dt);
+      if (boss?.morrendo) {
+        atualizarParticulasBoss(dt);
+        return;
+      }
     } catch (e) {
       console.error('Erro na lógica do boss:', e);
     }
@@ -230,6 +239,22 @@ function spawnBoss() {
   bird.velocidadeY = 0;
 }
 
+function iniciarDerrotaBoss() {
+  bossMusicaAcabou = true;
+  if (telaAtual !== 'jogando' || FASES[faseAtual]?.tipoObstaculo !== 'boss' ||
+      !boss || bossDerrotado || boss.morrendo || boss.vitoria) return;
+
+  bossDerrotado = true;
+  boss.morrendo = true;
+  boss.vivo = false;
+  boss.tempoMorrendo = 0;
+  bossProjeteis = [];
+  boss.derrota = true;
+  tempoRestanteMusica = 0;
+  bossTempoProximaExplosao = 0.35;
+  if (currentTrack && !currentTrack.paused) currentTrack.pause();
+}
+
 function atualizarBoss(dt) {
   if (!boss) return;
 
@@ -250,20 +275,10 @@ function atualizarBoss(dt) {
     }
   }
 
-  // --- Verifica se o cronômetro da música chegou ao fim para iniciar estado morrendo ---
+  // O evento ended é a fonte de verdade; o cronômetro cobre faixas sem metadados.
   if (tempoRestanteMusica > 0 && !bossDerrotado && !boss.morrendo && !boss.vitoria) {
     tempoRestanteMusica = Math.max(0, tempoRestanteMusica - dt);
-    if (tempoRestanteMusica <= 0) {
-      bossDerrotado = true; // trava: só inicia a morte uma vez
-      boss.morrendo = true;
-      boss.vivo = false;
-      boss.tempoMorrendo = 0;
-      bossProjeteis = []; // limpa projéteis ativos
-      boss.derrota = true; // mantém compatibilidade com verificações existentes
-      // Para a música imediatamente para não tocar novamente
-      try { if (currentTrack) currentTrack.pause(); } catch (_) {}
-      // Não chama endPhase aqui; será chamado quando a queda terminar
-    }
+    if (tempoRestanteMusica <= 0) iniciarDerrotaBoss();
   }
 
   // --- Estado morrendo: explosões + queda + tremor ---
@@ -604,8 +619,8 @@ function atualizarParticulasBoss(dt) {
 }
 
 function atualizarExplosoes(dt) {
-  // Gera explosões em cadeia sobre o chefe
-  if (Math.random() > 0.3) {
+  bossTempoProximaExplosao -= dt;
+  if (bossTempoProximaExplosao <= 0) {
     const ex = boss.x + Math.random() * boss.w;
     const ey = boss.y + Math.random() * boss.h;
     const cor = ['#ffd700', '#ff9900', '#ff007f', '#ffffff'][Math.floor(Math.random() * 4)];
@@ -624,6 +639,8 @@ function atualizarExplosoes(dt) {
         tamanho: 2 + Math.random() * 4,
       });
     }
+    playSound('explosion');
+    bossTempoProximaExplosao = 0.35 + Math.random() * 0.3;
   }
 
   for (let i = bossExplosoes.length - 1; i >= 0; i--) {
