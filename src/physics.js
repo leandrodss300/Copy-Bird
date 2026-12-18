@@ -175,13 +175,19 @@ function spawnBoss() {
   cameraScale = 0.65;
 
   // Fundo e chão ocupam 100% da tela. Personagens desenhados menores.
-  const w = 150;   // largura do chefe no canvas real
-  const h = 105;   // altura do chefe no canvas real
-  const x = canvas.width + 40; // começa fora da borda direita
+  const w = 160;   // largura do chefe no canvas real
+  const h = 110;   // altura do chefe no canvas real
+
+  // Posição final: centro do chefe em 84% da largura do canvas (quase na borda direita)
+  const posXCentroFinal = canvas.width * 0.84;
+  const posXFinal = posXCentroFinal - w / 2;
+
+  // Começa totalmente fora da tela pela direita (x = canvas.width + larguraDoBoss)
+  const xInicial = canvas.width + w;
   const y = canvas.height / 2 - h / 2;
 
   boss = {
-    x: x,
+    x: xInicial,
     y: y,
     w: w,
     h: h,
@@ -195,8 +201,9 @@ function spawnBoss() {
     vitoria: false,
     recuo: 0,
     tempoEntrada: 0,
-    velocidadeEntrada: 180, // px/s deslizando da direita
-    posXFinal: canvas.width - w - 40, // posição fixa na lateral direita (100% da tela)
+    velocidadeEntrada: 160, // px/s deslizando da direita
+    posXFinal: posXFinal,   // centro em ~84% da largura do canvas
+    posYInicial: y,
   };
   bossTempoEntrada = 0;
   bossUltimoTiro = 0;
@@ -213,81 +220,86 @@ function spawnBoss() {
 function atualizarBoss(dt) {
   if (!boss || !boss.vivo) return;
 
-  // --- Entrada: deslizar da borda direita até posição fixa (1.5s após início) ---
+  // --- Entrada: deslizar de fora da tela (direita) até posição fixa (1.5s após início) ---
   if (!boss.entrada) {
     bossTempoEntrada += dt;
     if (bossTempoEntrada >= 1.5) {
       boss.entrada = true;
+      boss.x = boss.posXFinal; // garante posição exata ao fim da entrada
     } else {
-      // Desliza da direita para a posição final
+      // Desliza de fora da tela (xInicial = canvas.width + w) até posXFinal
       const progresso = Math.min(1, bossTempoEntrada / 1.5);
-      // easeOutCubic para a entrada
       const ease = 1 - Math.pow(1 - progresso, 3);
-      boss.x = (canvas.width + 40) + (boss.posXFinal - (canvas.width + 40)) * ease;
+      boss.x = (canvas.width + boss.w) + (boss.posXFinal - (canvas.width + boss.w)) * ease;
       return; // ainda não atira nem se move verticalmente durante a entrada
     }
   }
 
-  // --- Movimento vertical imprevisível (easing + inclinação) ---
+  // --- Movimento vertical aleatório e vivo (easing + oscilação de voo) ---
   if (!boss.derrota && !boss.vitoria) {
-    // Escolhe nova altura-alvo quando chega perto da atual
+    // Escolhe continuamente uma nova altura-alvo Y (do topo até próximo ao chão)
     const distanciaAlvo = Math.abs(boss.alvoY - boss.y);
-    if (distanciaAlvo < 5) {
-      const margem = 60;
+    const tempoParaNovoAlvo = boss.tempoNovoAlvo || 0;
+    if (distanciaAlvo < 8 || tempoParaNovoAlvo > 2.0) {
+      const margem = 50;
       boss.alvoY = margem + Math.random() * (canvas.height - GROUND_HEIGHT - h - margem * 2);
+      boss.tempoNovoAlvo = 0;
+    } else {
+      boss.tempoNovoAlvo = (tempoParaNovoAlvo || 0) + dt;
     }
 
     // Aceleração/desaceleração em direção ao alvo (easing suave)
     const diff = boss.alvoY - boss.y;
-    boss.velY += diff * 0.5 * dt; // força proporcional à distância
-    boss.velY *= 0.85; // atrito/desaceleração
+    boss.velY += diff * 0.6 * dt; // força proporcional à distância
+    boss.velY *= 0.82; // atrito/desaceleração
     boss.y += boss.velY * dt;
 
-    // Inclinação baseada na direção do movimento
-    const rotacaoAlvo = boss.velY * 0.4; // leve inclinação
-    boss.rotacao += (rotacaoAlvo - boss.rotacao) * 0.1;
+    // Oscilação contínua de voo (senoidal suave)
+    const oscilação = Math.sin(Date.now() * 0.003) * 3;
+    boss.y += oscilação * dt * 10;
+
+    // Inclinação baseada na direção do movimento (subida/descida)
+    const rotacaoAlvo = boss.velY * 0.5;
+    boss.rotacao += (rotacaoAlvo - boss.rotacao) * 0.12;
 
     // Limita para não sair da tela
     const yMin = 40;
-    const yMax = canvas.height - GROUND_HEIGHT - h - 40;
+    const yMax = canvas.height - GROUND_HEIGHT - boss.h - 40;
     if (boss.y < yMin) { boss.y = yMin; boss.velY = 0; }
     if (boss.y > yMax) { boss.y = yMax; boss.velY = 0; }
 
     // --- Partículas dos propulsores (faíscas amarelas e rosa neon) ---
     gerarParticulasPropulsor(dt);
 
-    // --- Sistema de disparo ---
+    // --- Sistema de disparo (ponta esquerda do canhão) ---
     if (!boss.derrota) {
       bossUltimoTiro += dt;
       bossAvisoCanhao = Math.max(0, bossAvisoCanhao - dt);
 
-      bossUltimoTiro += dt;
-      bossAvisoCanhao = Math.max(0, bossAvisoCanhao - dt);
-
-      // Quando o aviso acaba (chega a 0), dispara o próximo tiro
       if (bossAvisoCanhao <= 0 && bossUltimoTiro >= bossIntervaloTiro) {
         dispararBoss();
         bossUltimoTiro = 0;
-        bossIntervaloTiro = 1.6 + Math.random() * 0.6; // novo intervalo justo
-        bossAvisoCanhao = 0.3; // aviso de 0.3s antes do próximo tiro
-        bossRecuoAtual = 15; // recuo para a direita
+        bossIntervaloTiro = 1.6 + Math.random() * 0.6;
+        bossAvisoCanhao = 0.3;
+        bossRecuoAtual = 12;
       }
 
-      // Decai o recuo
       if (bossRecuoAtual > 0) {
-        bossRecuoAtual = Math.max(0, bossRecuoAtual - dt * 100);
+        bossRecuoAtual = Math.max(0, bossRecuoAtual - dt * 90);
       }
     }
   }
 
-  // --- Derrota: explosões e queda ---
+  // --- Derrota: explosões em cadeia e queda até sumir da tela ---
   if (boss.derrota && !boss.vitoria) {
     atualizarExplosoes(dt);
-    boss.y += 60 * dt; // cai lentamente
-    boss.rotacao += (Math.sin(Date.now() * 0.01) * 2 - boss.rotacao) * 0.1; // tremor horizontal leve
-    boss.x += Math.sin(Date.now() * 0.02) * 15 * dt; // tremor horizontal
+    boss.y += 55 * dt; // cai lentamente em direção ao chão
+    // Inclina-se para baixo enquanto cai
+    boss.rotacao += (15 - boss.rotacao) * 0.08;
+    // Tremor lateral leve
+    boss.x += Math.sin(Date.now() * 0.02) * 8 * dt;
 
-    if (boss.y > canvas.height + h) {
+    if (boss.y > canvas.height + boss.h) {
       boss.vitoria = true;
       boss.vivo = false;
       endPhase(true);
@@ -295,13 +307,13 @@ function atualizarBoss(dt) {
     return;
   }
 
-  // --- Vitória: música acabou ---
+  // --- Vitória: música Boss-Battle-Riff acabou ---
   if (bossMusicaAcabou && !boss.vitoria && !boss.derrota) {
-    boss.vitoria = true;
+    boss.derrota = true; // inicia estado de derrota (explosões + queda)
     boss.vivo = false;
-    // para disparos, limpa projéteis, jogador invulnerável
+    // para disparos, limpa projéteis ativos, jogador invulnerável
     bossProjeteis = [];
-    endPhase(true);
+    // Não chama endPhase aqui; será chamado quando a queda terminar (em atualizarBoss derrota)
   }
 }
 

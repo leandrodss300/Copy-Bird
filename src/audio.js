@@ -81,7 +81,9 @@ async function playTrack(url, kind, prepareOnly = false) {
   media.onended = () => {
     if (valid() && kind === 'fase' && telaAtual === 'jogando') {
       if (FASES[faseAtual]?.tipoObstaculo === 'boss') {
+        // Fase boss: não encerra imediatamente; inicia animação de derrota (explosões + queda)
         bossMusicaAcabou = true;
+        return;
       }
       endPhase(true);
     }
