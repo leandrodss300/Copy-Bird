@@ -191,7 +191,7 @@ function spawnBoss() {
     y: y,
     w: w,
     h: h,
-    alvoY: y,
+    targetY: y,   // alvo Y atual para movimento vertical
     velY: 0,
     rotacao: 0,
     vida: 3,
@@ -204,6 +204,7 @@ function spawnBoss() {
     velocidadeEntrada: 160, // px/s deslizando da direita
     posXFinal: posXFinal,   // centro em ~84% da largura do canvas
     posYInicial: y,
+    tempoUltimoAlvo: 0,     // cronômetro para escolher novo alvo Y
   };
   bossTempoEntrada = 0;
   bossUltimoTiro = 0;
@@ -237,36 +238,31 @@ function atualizarBoss(dt) {
 
   // --- Movimento vertical aleatório e vivo (easing + oscilação de voo) ---
   if (!boss.derrota && !boss.vitoria) {
-    // Escolhe continuamente uma nova altura-alvo Y (do topo até próximo ao chão)
-    const distanciaAlvo = Math.abs(boss.alvoY - boss.y);
-    const tempoParaNovoAlvo = boss.tempoNovoAlvo || 0;
-    if (distanciaAlvo < 8 || tempoParaNovoAlvo > 2.0) {
-      const margem = 50;
-      boss.alvoY = margem + Math.random() * (canvas.height - GROUND_HEIGHT - h - margem * 2);
-      boss.tempoNovoAlvo = 0;
-    } else {
-      boss.tempoNovoAlvo = (tempoParaNovoAlvo || 0) + dt;
+    // Escolhe uma nova altura Y aleatória entre 15% e 75% da tela a cada 1.5 segundos
+    boss.tempoUltimoAlvo += dt;
+    if (boss.tempoUltimoAlvo >= 1.5) {
+      const yMinTela = canvas.height * 0.15;
+      const yMaxTela = canvas.height * 0.75;
+      boss.targetY = yMinTela + Math.random() * (yMaxTela - yMinTela - boss.h);
+      boss.tempoUltimoAlvo = 0;
     }
 
-    // Aceleração/desaceleração em direção ao alvo (easing suave)
-    const diff = boss.alvoY - boss.y;
-    boss.velY += diff * 0.6 * dt; // força proporcional à distância
-    boss.velY *= 0.82; // atrito/desaceleração
-    boss.y += boss.velY * dt;
+    // Desliza suavemente até o alvo Y
+    boss.y += (boss.targetY - boss.y) * 0.04;
 
-    // Oscilação contínua de voo (senoidal suave)
-    const oscilação = Math.sin(Date.now() * 0.003) * 3;
-    boss.y += oscilação * dt * 10;
+    // Oscilação contínua de voo (senoidal)
+    boss.y += Math.sin(Date.now() * 0.005) * 3 * dt;
 
-    // Inclinação baseada na direção do movimento (subida/descida)
-    const rotacaoAlvo = boss.velY * 0.5;
-    boss.rotacao += (rotacaoAlvo - boss.rotacao) * 0.12;
+    // Inclinação baseada na direção do movimento
+    const diff = boss.targetY - boss.y;
+    const rotacaoAlvo = diff * 0.05;
+    boss.rotacao += (rotacaoAlvo - boss.rotacao) * 0.1;
 
     // Limita para não sair da tela
     const yMin = 40;
     const yMax = canvas.height - GROUND_HEIGHT - boss.h - 40;
-    if (boss.y < yMin) { boss.y = yMin; boss.velY = 0; }
-    if (boss.y > yMax) { boss.y = yMax; boss.velY = 0; }
+    if (boss.y < yMin) boss.y = yMin;
+    if (boss.y > yMax) boss.y = yMax;
 
     // --- Partículas dos propulsores (faíscas amarelas e rosa neon) ---
     gerarParticulasPropulsor(dt);
