@@ -33,13 +33,19 @@ function resetEstado() {
   bossAvisoCanhao = 0;
   bossRecuoAtual = 0;
   bossDerrota = false;
-  bossVitoria = false;
   bossMusicaAcabou = false;
   bossMorrendo = false;
   tempoMorrendo = 0;
   bossModoFuria = false;
   screenShakeX = 0;
   screenShakeY = 0;
+  bossTempoProximoAtaque = 0;
+  bossPadraoAtaqueAtual = 0;
+  bossTempoRajada = 0;
+  bossTirosRajada = 0;
+
+  // Garante que a tela de vitória seja limpa ao reiniciar
+  bossVitoria = false;
 }
 
 function loop(timestamp) {
@@ -53,6 +59,11 @@ function loop(timestamp) {
     update(dt);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawBackground(); drawObstacles(); drawBird(); drawGround();
+
+    // Desenha tela de vitória diretamente no canvas quando o chefe sai da tela
+    if (bossVitoria) {
+      drawVitoriaBoss();
+    }
   }
   if (telaAtual === 'jogando') rafId = requestAnimationFrame(loop);
 }

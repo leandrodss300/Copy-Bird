@@ -395,3 +395,42 @@ function drawBossAvisoCanhao() {
   ctx.fill();
   ctx.shadowBlur = 0;
 }
+
+// Desenha tela de vitória diretamente no canvas (sem chamar endPhase/HTML)
+function drawVitoriaBoss() {
+  // Fundo escuro com leve brilho
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Título neon grande no centro
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ff007f';
+  ctx.lineWidth = 4;
+  ctx.font = 'bold 48px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const titulo = 'VOCÊ VENCEU!';
+  const pulso = 1 + Math.sin(Date.now() * 0.005) * 0.1;
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2 - 60);
+  ctx.scale(pulso, pulso);
+  ctx.strokeText(titulo, 0, 0);
+  ctx.fillText(titulo, 0, 0);
+  ctx.restore();
+
+  // Aviso para voltar ao menu
+  ctx.fillStyle = '#00f3ff';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.font = 'bold 20px Arial';
+  const aviso = 'Clique ou aperte ESPAÇO para voltar ao Menu';
+  ctx.strokeText(aviso, canvas.width / 2, canvas.height / 2 + 40);
+  ctx.fillText(aviso, canvas.width / 2, canvas.height / 2 + 40);
+
+  // Círculo piscante abaixo do aviso
+  const brilho = Math.abs(Math.sin(Date.now() * 0.008));
+  ctx.fillStyle = `rgba(255, 215, 0, ${0.4 + brilho * 0.4})`;
+  ctx.beginPath();
+  ctx.arc(canvas.width / 2, canvas.height / 2 + 90, 10 + brilho * 5, 0, Math.PI * 2);
+  ctx.fill();
+}

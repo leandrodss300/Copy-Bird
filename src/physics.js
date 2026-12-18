@@ -294,14 +294,13 @@ function atualizarBoss(dt) {
     // Verifica se o chefe saiu completamente da tela ou se o tempo de 3.5s esgotou
     if (boss.y > canvas.height + boss.h || boss.tempoMorrendo >= 3.5) {
       boss.vitoria = true;
+      bossVitoria = true; // variável global para render e controls
       boss.vivo = false;
       screenShakeX = 0;
       screenShakeY = 0;
-      try {
-        endPhase(true);
-      } catch (e) {
-        console.error('Erro ao finalizar fase:', e);
-      }
+      // NÃO chama endPhase() (evita travamento tentando abrir HTML).
+      // A vitória é desenhada diretamente no canvas pelo render.js.
+      // O requestAnimationFrame continua rodando normalmente.
     }
     return;
   }
@@ -338,64 +337,57 @@ function atualizarBoss(dt) {
     if (boss.y < yMin) boss.y = yMin;
     if (boss.y > yMax) boss.y = yMax;
 
-    // --- Modo Fúria: últimos 15s da música ---
+    // --- Modo Fúria: últimos 15s da música (ataques mais rápidos) ---
     const tempoAgora = Date.now() / 1000;
     const tempoMusicaPassado = bossMusicaDuracao > 0 ? tempoAgora - bossMusicaTempoInicio : 0;
     const tempoRestante = bossMusicaDuracao > 0 ? bossMusicaDuracao - tempoMusicaPassado : 999;
 
     if (tempoRestante < 15 && !bossModoFuria) {
       bossModoFuria = true;
-      bossIntervaloTiro = 1.0 + Math.random() * 0.3; // 1.0s a 1.3s
     } else if (tempoRestante >= 15 && bossModoFuria) {
       bossModoFuria = false;
-      bossIntervaloTiro = 1.6 + Math.random() * 0.6;
     }
 
-    // --- Sistema de disparo (ponta esquerda do canhão) ---
-    bossUltimoTiro += dt;
-    bossAvisoCanhao = Math.max(0, bossAvisoCanhao - dt);
+    // --- Sistema de disparo desvinculado do movimento ---
+    // Sorteia um novo padrão de ataque a cada 0.9s a 1.2s
+    bossTempoProximoAtaque += dt;
+    const intervaloAtaque = bossModoFuria ? (0.6 + Math.random() * 0.4) : (0.9 + Math.random() * 0.3);
 
-    // Gerencia rajadas de 2 tiros no modo normal, ou tiros rápidos no modo fúria
-    if (bossModoFuria) {
-      // Modo fúria: tiros contínuos rápidos
-      if (bossAvisoCanhao <= 0 && bossUltimoTiro >= bossIntervaloTiro) {
-        dispararBoss();
+    if (bossTempoProximoAtaque >= intervaloAtaque) {
+      bossTempoProximoAtaque = 0;
+      bossPadraoAtaqueAtual = Math.floor(Math.random() * 3) + 1; // 1, 2 ou 3
+      bossTempoRajada = 0;
+      bossTirosRajada = 0;
+    }
+
+    // Executa o padrão de ataque sorteado (movimento continua independente)
+    if (bossPadraoAtaqueAtual === 1) {
+      // Ataque 1: Tiro Mirado Rápido (1 projétil veloz na direção do pássaro)
+      bossUltimoTiro += dt;
+      if (bossUltimoTiro >= 0.8) {
+        dispararBossMirado();
         bossUltimoTiro = 0;
-        bossIntervaloTiro = 1.0 + Math.random() * 0.3;
-        bossAvisoCanhao = 0.15;
+        bossAvisoCanhao = 0.2;
         bossRecuoAtual = 10;
       }
-    } else {
-      // Modo normal: tiros únicos e rajadas de 2
-      if (!boss.rajadaAtiva) {
-        if (bossAvisoCanhao <= 0 && bossUltimoTiro >= bossIntervaloTiro) {
-          // Decide se é tiro único ou inicia rajada
-          if (Math.random() < 0.4) {
-            boss.rajadaAtiva = true;
-            boss.tirosRajada = 0;
-            boss.tempoProximoTiroRajada = 0;
-            dispararBoss();
-            boss.tirosRajada = 1;
-          } else {
-            dispararBoss();
-            bossUltimoTiro = 0;
-            bossIntervaloTiro = 1.2 + Math.random() * 0.4;
-            bossAvisoCanhao = 0.25;
-            bossRecuoAtual = 10;
-          }
-        }
-      } else {
-        // Em rajada: dispara o segundo tiro após 0.45s
-        boss.tempoProximoTiroRajada += dt;
-        if (boss.tempoProximoTiroRajada >= 0.45 && boss.tirosRajada < 2) {
-          dispararBoss();
-          boss.tirosRajada++;
-          boss.tempoProximoTiroRajada = 0;
-          if (boss.tirosRajada >= 2) {
-            boss.rajadaAtiva = false;
-            bossUltimoTiro = 0;
-            bossIntervaloTiro = 1.6 + Math.random() * 0.6;
-          }
+    } else if (bossPadraoAtaqueAtual === 2) {
+      // Ataque 2: Leque Triplo (3 projéteis: reto, cima, baixo)
+      bossUltimoTiro += dt;
+      if (bossUltimoTiro >= 1.0) {
+        dispararLequeTriplo();
+        bossUltimoTiro = 0;
+        bossAvisoCanhao = 0.25;
+        bossRecuoAtual = 12;
+      }
+    } else if (bossPadraoAtaqueAtual === 3) {
+      // Ataque 3: Rajada Alternada (3 tiros com 0.35s de intervalo enquanto sobe/desce)
+      bossTempoRajada += dt;
+      if (bossTempoRajada >= 0.35 && bossTirosRajada < 3) {
+        dispararBoss();
+        bossTirosRajada++;
+        bossTempoRajada = 0;
+        if (bossTirosRajada >= 3) {
+          bossUltimoTiro = 0; // reseta para aguardar próximo sorteio
         }
       }
     }
@@ -406,6 +398,98 @@ function atualizarBoss(dt) {
 
     // --- Partículas dos propulsores (faíscas amarelas e rosa neon) ---
     gerarParticulasPropulsor(dt);
+  }
+}
+
+// === FUNÇÕES DE DISPARO DOS 3 PADRÕES DE ATAQUE ===
+
+function dispararBoss() {
+  if (!boss) return;
+  try {
+    // Projétil nasce da BOCA DO CANHÃO na ESQUERDA do chefe
+    const px = boss.x + bossRecuoAtual;
+    const py = boss.y + boss.h / 2;
+    const velocidade = 160 + Math.random() * 50; // 160-210 px/s
+    const wBase = 24;
+    const hBase = 24;
+    bossProjeteis.push({
+      x: px,
+      y: py,
+      w: wBase * 0.3,
+      h: hBase * 0.3,
+      vx: -velocidade,
+      vy: 0,
+      scale: 0.3,
+      pulso: 0,
+      nascimento: 0,
+      ativo: true,
+      tipo: 'reto',
+    });
+  } catch (e) {
+    console.error('Erro ao disparar projétil do boss:', e);
+  }
+}
+
+function dispararBossMirado() {
+  if (!boss) return;
+  try {
+    const px = boss.x + bossRecuoAtual;
+    const py = boss.y + boss.h / 2;
+    // Aponta na direção da altura atual do pássaro
+    const dx = bird.x - px;
+    const dy = bird.y + bird.height / 2 - py;
+    const distancia = Math.sqrt(dx * dx + dy * dy) || 1;
+    const velocidade = 220 + Math.random() * 60; // mais veloz
+    bossProjeteis.push({
+      x: px,
+      y: py,
+      w: 24 * 0.3,
+      h: 24 * 0.3,
+      vx: (dx / distancia) * velocidade,
+      vy: (dy / distancia) * velocidade,
+      scale: 0.3,
+      pulso: 0,
+      nascimento: 0,
+      ativo: true,
+      tipo: 'mirado',
+    });
+  } catch (e) {
+    console.error('Erro ao disparar tiro mirado:', e);
+  }
+}
+
+function dispararLequeTriplo() {
+  if (!boss) return;
+  try {
+    const px = boss.x + bossRecuoAtual;
+    const py = boss.y + boss.h / 2;
+    const velocidade = 150 + Math.random() * 40;
+    const angulo = 0.35; // radianos (~20 graus) para cima e baixo
+
+    // 3 projéteis: reto, para cima, para baixo
+    const direcoes = [
+      { vx: -velocidade, vy: 0 },                          // reto
+      { vx: -velocidade * Math.cos(angulo), vy: -velocidade * Math.sin(angulo) }, // cima
+      { vx: -velocidade * Math.cos(angulo), vy: velocidade * Math.sin(angulo) },  // baixo
+    ];
+
+    for (const dir of direcoes) {
+      bossProjeteis.push({
+        x: px,
+        y: py,
+        w: 24 * 0.3,
+        h: 24 * 0.3,
+        vx: dir.vx,
+        vy: dir.vy,
+        scale: 0.3,
+        pulso: 0,
+        nascimento: 0,
+        ativo: true,
+        tipo: 'leque',
+      });
+    }
+  } catch (e) {
+    console.error('Erro ao disparar leque triplo:', e);
   }
 }
 
@@ -473,7 +557,8 @@ function atualizarProjeteis(dt) {
   for (let i = bossProjeteis.length - 1; i >= 0; i--) {
     const p = bossProjeteis[i];
     p.nascimento = (p.nascimento || 0) + dt;
-    p.x += p.vx * dt;
+    p.x += (p.vx || 0) * dt;
+    p.y += (p.vy || 0) * dt;
 
     // Cresce de escala 0.3 até 1.0 nos primeiros 0.3s
     if (p.scale < 1) {
@@ -486,8 +571,8 @@ function atualizarProjeteis(dt) {
     p.pulso += dt * 6;
     const pulsoScale = 1 + Math.sin(p.pulso) * 0.08;
 
-    // Remove se saiu da tela
-    if (p.x + p.w < 0) {
+    // Remove se saiu da tela por qualquer borda
+    if (p.x + p.w < 0 || p.x > canvas.width + 100 || p.y > canvas.height + 50 || p.y < -50) {
       bossProjeteis.splice(i, 1);
       continue;
     }

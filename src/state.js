@@ -82,3 +82,7 @@ let tempoMorrendo = 0;           // cronômetro do estado morrendo (3.5s)
 let bossModoFuria = false;       // modo fúria nos últimos 15s da música
 let screenShakeX = 0;            // tremor de câmera X
 let screenShakeY = 0;            // tremor de câmera Y
+let bossTempoProximoAtaque = 0;  // cronômetro para sortear próximo padrão de ataque
+let bossPadraoAtaqueAtual = 0;   // 1=tiro mirado, 2=leque triplo, 3=rajada alternada
+let bossTempoRajada = 0;         // cronômetro interno da rajada alternada
+let bossTirosRajada = 0;         // tiros já disparados na rajada atual
