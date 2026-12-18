@@ -127,9 +127,12 @@ function drawBird() {
   ctx.shadowColor = '#ff007f';
   ctx.shadowBlur = glow;
 
+  const zoom = (FASES[faseAtual]?.tipoObstaculo === 'boss') ? cameraScale : 1.0;
+
   ctx.save();
   ctx.translate(bird.x + bird.width / 2, bird.y + bird.height / 2);
   ctx.rotate(bird.rotation * Math.PI / 180);
+  ctx.scale(zoom, zoom); // pássaro menor apenas na fase boss (fundo permanece 100%)
 
   ctx.fillStyle = 'rgba(0,0,0,0.2)';
   ctx.beginPath();
@@ -222,12 +225,15 @@ function drawBoss() {
   ctx.fillStyle = gradienteAura;
   ctx.fillRect(boss.x - raioAura / 3, boss.y - raioAura / 3, boss.w + raioAura * 2 / 3, boss.h + raioAura * 2 / 3);
 
+  const zoom = (FASES[faseAtual]?.tipoObstaculo === 'boss') ? cameraScale : 1.0;
+
   // Aplica recuo na posição X (empurra levemente para a direita ao atirar)
   const xDesenho = boss.x + bossRecuoAtual;
 
-  // Desenha o sprite do chefe com rotação leve
+  // Desenha o sprite do chefe com rotação leve e escala reduzida apenas na fase boss
   ctx.translate(xDesenho + boss.w / 2, boss.y + boss.h / 2);
   ctx.rotate(boss.rotacao * Math.PI / 180);
+  ctx.scale(zoom, zoom); // chefe menor apenas na fase boss (fundo permanece 100%)
 
   // Sombra do chefe
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -270,9 +276,11 @@ function drawBossParticulas() {
 }
 
 function drawBossProjeteis() {
+  const zoom = (FASES[faseAtual]?.tipoObstaculo === 'boss') ? cameraScale : 1.0;
   for (let p of bossProjeteis) {
     ctx.save();
     ctx.translate(p.x, p.y);
+    ctx.scale(zoom, zoom); // projétil menor apenas na fase boss (fundo permanece 100%)
 
     // Rastro de partículas de fogo atrás do projétil
     for (let i = 1; i <= 4; i++) {

@@ -68,7 +68,7 @@ with sync_playwright() as p:
   check("boss battle started",ev(q,"boss !== null"))
   check("no pipes in boss phase",ev(q,"pipes.length === 0"))
   ev(q,"if(boss){boss.entrada=true;boss.x=boss.posXFinal;bossTempoEntrada=1.5;}")
-  check("boss in final position",ev(q,"boss.entrada === true && boss.x >= (canvas.width / 0.7) - 200"))
+  check("boss in final position",ev(q,"boss.entrada === true && boss.x >= canvas.width - 200"))
   ev(q,"testarFinal()")
   q.wait_for_function("bossMusicaAcabou === true",timeout=10000)
   check("music ended detected",ev(q,"bossMusicaAcabou === true"))

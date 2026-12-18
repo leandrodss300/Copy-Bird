@@ -46,19 +46,8 @@ function loop(timestamp) {
     const dt = lastTime === null ? 0 : Math.max(0, Math.min(0.05, (timestamp - lastTime) / 1000));
     lastTime = timestamp;
     update(dt);
-
-    // Aplica zoom out na fase boss para ampliar a área de jogo na tela vertical
-    const fase = FASES[faseAtual];
-    const isBoss = fase && fase.tipoObstaculo === 'boss';
-    if (isBoss && cameraScale < 1.0) {
-      ctx.save();
-      ctx.scale(cameraScale, cameraScale);
-    }
-    ctx.clearRect(0, 0, canvas.width / (isBoss && cameraScale < 1.0 ? cameraScale : 1), canvas.height / (isBoss && cameraScale < 1.0 ? cameraScale : 1));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawBackground(); drawObstacles(); drawBird(); drawGround();
-    if (isBoss && cameraScale < 1.0) {
-      ctx.restore();
-    }
   }
   if (telaAtual === 'jogando') rafId = requestAnimationFrame(loop);
 }
