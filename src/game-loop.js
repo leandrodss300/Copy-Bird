@@ -43,6 +43,7 @@ function resetEstado() {
   bossPadraoAtaqueAtual = 0;
   bossTempoRajada = 0;
   bossTirosRajada = 0;
+  bossDerrotado = false;
 
   // Garante que a tela de vitória seja limpa ao reiniciar
   bossVitoria = false;

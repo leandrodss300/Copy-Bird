@@ -211,12 +211,13 @@ imgProjetil.src = 'glowing_neon_sprite.png';
 function drawBoss() {
   if (!boss) return;
 
+  ctx.save();
+
   // Aplica screen shake no canvas inteiro durante o estado morrendo
+  // (isolado entre save/restore para não desalinhar o restante do desenho)
   if (boss.morrendo && (screenShakeX !== 0 || screenShakeY !== 0)) {
     ctx.translate(screenShakeX, screenShakeY);
   }
-
-  ctx.save();
 
   // Aura/brilho neon pulsante ao redor da cabeça
   const modoFuria = bossModoFuria || boss.morrendo;
@@ -402,35 +403,41 @@ function drawVitoriaBoss() {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Título neon grande no centro
+  // Título neon grande no centro (tamanho dinâmico baseado na largura do canvas)
+  const tamTitulo = Math.floor(canvas.width * 0.09); // ~32px em 360px
+  const tamSubtitulo = Math.floor(canvas.width * 0.038); // ~13px em 360px
+
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#ff007f';
-  ctx.lineWidth = 4;
-  ctx.font = 'bold 48px Arial';
+  ctx.lineWidth = 3;
+  ctx.font = `bold ${tamTitulo}px Arial`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const titulo = 'VOCÊ VENCEU!';
   const pulso = 1 + Math.sin(Date.now() * 0.005) * 0.1;
   ctx.save();
-  ctx.translate(canvas.width / 2, canvas.height / 2 - 60);
+  ctx.translate(canvas.width / 2, canvas.height / 2 - 70);
   ctx.scale(pulso, pulso);
   ctx.strokeText(titulo, 0, 0);
   ctx.fillText(titulo, 0, 0);
   ctx.restore();
 
-  // Aviso para voltar ao menu
+  // Aviso para voltar ao menu (tamanho dinâmico, quebrado em duas linhas se necessário)
   ctx.fillStyle = '#00f3ff';
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 2;
-  ctx.font = 'bold 20px Arial';
-  const aviso = 'Clique ou aperte ESPAÇO para voltar ao Menu';
-  ctx.strokeText(aviso, canvas.width / 2, canvas.height / 2 + 40);
-  ctx.fillText(aviso, canvas.width / 2, canvas.height / 2 + 40);
+  ctx.font = `bold ${tamSubtitulo}px Arial`;
+  const aviso1 = 'Clique ou aperte ESPAÇO';
+  const aviso2 = 'para voltar ao Menu';
+  ctx.strokeText(aviso1, canvas.width / 2, canvas.height / 2 + 20);
+  ctx.fillText(aviso1, canvas.width / 2, canvas.height / 2 + 20);
+  ctx.strokeText(aviso2, canvas.width / 2, canvas.height / 2 + 50);
+  ctx.fillText(aviso2, canvas.width / 2, canvas.height / 2 + 50);
 
   // Círculo piscante abaixo do aviso
   const brilho = Math.abs(Math.sin(Date.now() * 0.008));
   ctx.fillStyle = `rgba(255, 215, 0, ${0.4 + brilho * 0.4})`;
   ctx.beginPath();
-  ctx.arc(canvas.width / 2, canvas.height / 2 + 90, 10 + brilho * 5, 0, Math.PI * 2);
+  ctx.arc(canvas.width / 2, canvas.height / 2 + 100, 10 + brilho * 5, 0, Math.PI * 2);
   ctx.fill();
 }

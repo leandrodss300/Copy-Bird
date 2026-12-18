@@ -220,6 +220,8 @@ function spawnBoss() {
   bossRecuoAtual = 0;
   bossMusicaDuracao = currentTrack ? currentTrack.duration : 0; // duração total da música
   bossMusicaTempoInicio = Date.now() / 1000; // tempo em que a música começou a tocar
+  // Garante que a música do boss NÃO repita (loop = false)
+  if (currentTrack) currentTrack.loop = false;
 
   // Posiciona o jogador na borda esquerda (100% da tela)
   bird.x = 30;
@@ -248,7 +250,8 @@ function atualizarBoss(dt) {
   }
 
   // --- Verifica se a música acabou para iniciar estado morrendo ---
-  if (bossMusicaAcabou && !boss.morrendo && !boss.vitoria) {
+  if (bossMusicaAcabou && !bossDerrotado && !boss.morrendo && !boss.vitoria) {
+    bossDerrotado = true; // trava: só inicia a morte uma vez
     boss.morrendo = true;
     boss.vivo = false;
     boss.tempoMorrendo = 0;

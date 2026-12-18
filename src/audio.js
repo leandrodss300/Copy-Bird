@@ -78,15 +78,21 @@ async function playTrack(url, kind, prepareOnly = false) {
   const valid = () => token === transition && currentTrack === media;
   media.onwaiting = () => { if (valid()) trackWaiting = true; };
   media.onplaying = () => { if (valid()) { trackWaiting = false; lastTime = null; } };
+  // trava booleana para não processar o fim da música mais de uma vez
+  let bossFinalizado = false;
   media.onended = () => {
-    if (valid() && kind === 'fase' && telaAtual === 'jogando') {
-      if (FASES[faseAtual]?.tipoObstaculo === 'boss') {
-        // Fase boss: não encerra imediatamente; inicia animação de derrota (explosões + queda)
+    if (!valid() || kind !== 'fase' || telaAtual !== 'jogando') return;
+    if (FASES[faseAtual]?.tipoObstaculo === 'boss') {
+      // Fase boss: não encerra imediatamente; inicia animação de derrota (explosões + queda)
+      if (!bossFinalizado) {
+        bossFinalizado = true;
         bossMusicaAcabou = true;
-        return;
+        // Garante que a música pare completamente e não tente tocar novamente
+        try { currentTrack.pause(); } catch (_) {}
       }
-      endPhase(true);
+      return;
     }
+    endPhase(true);
   };
   media.onerror = () => {
     if (!valid()) return;
