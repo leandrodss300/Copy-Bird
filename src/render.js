@@ -209,31 +209,39 @@ const imgProjetil = new Image();
 imgProjetil.src = 'glowing_neon_sprite.png';
 
 function drawBoss() {
-  if (!boss || !boss.vivo) return;
+  if (!boss) return;
+
+  // Aplica screen shake no canvas inteiro durante o estado morrendo
+  if (boss.morrendo && (screenShakeX !== 0 || screenShakeY !== 0)) {
+    ctx.translate(screenShakeX, screenShakeY);
+  }
 
   ctx.save();
 
   // Aura/brilho neon pulsante ao redor da cabeça
-  const pulsoAura = 1 + Math.sin(Date.now() * 0.005) * 0.15;
+  const modoFuria = bossModoFuria || boss.morrendo;
+  const corAura = modoFuria ? '#ff0000' : '#ff007f'; // vermelho no modo fúria/morrendo
+  const pulsoAura = 1 + Math.sin(Date.now() * 0.005) * 0.25;
   const raioAura = (boss.w / 2) * pulsoAura;
   const gradienteAura = ctx.createRadialGradient(
     boss.x + boss.w / 2, boss.y + boss.h / 2, 0,
     boss.x + boss.w / 2, boss.y + boss.h / 2, raioAura
   );
-  gradienteAura.addColorStop(0, 'rgba(255, 0, 127, 0.35)');
+  gradienteAura.addColorStop(0, `rgba(${corAura === '#ff0000' ? '255,0,0' : '255,0,127'}, 0.45)`);
   gradienteAura.addColorStop(1, 'rgba(255, 0, 127, 0)');
   ctx.fillStyle = gradienteAura;
   ctx.fillRect(boss.x - raioAura / 3, boss.y - raioAura / 3, boss.w + raioAura * 2 / 3, boss.h + raioAura * 2 / 3);
 
   const zoom = (FASES[faseAtual]?.tipoObstaculo === 'boss') ? cameraScale : 1.0;
+  const escalaFinal = zoom * (boss.escalaPulso || 1.0);
 
   // Aplica recuo na posição X (empurra levemente para a direita ao atirar)
   const xDesenho = boss.x + bossRecuoAtual;
 
-  // Desenha o sprite do chefe com rotação leve e escala reduzida apenas na fase boss
+  // Desenha o sprite do chefe com rotação, escala e pulso
   ctx.translate(xDesenho + boss.w / 2, boss.y + boss.h / 2);
   ctx.rotate(boss.rotacao * Math.PI / 180);
-  ctx.scale(zoom, zoom); // chefe menor apenas na fase boss (fundo permanece 100%)
+  ctx.scale(escalaFinal, escalaFinal);
 
   // Sombra do chefe
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -246,7 +254,7 @@ function drawBoss() {
     ctx.drawImage(imgBoss, -boss.w / 2, -boss.h / 2, boss.w, boss.h);
   } else {
     // Fallback: retângulo neon caso a imagem não carregue
-    ctx.fillStyle = '#ff007f';
+    ctx.fillStyle = modoFuria ? '#ff0000' : '#ff007f';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
     ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
@@ -257,6 +265,12 @@ function drawBoss() {
     ctx.arc(-boss.w / 4, -boss.h / 4, 6, 0, Math.PI * 2);
     ctx.arc(boss.w / 4, -boss.h / 4, 6, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Flash branco durante explosões no estado morrendo
+  if (boss.morrendo && Math.sin(Date.now() * 0.02) > 0.9) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
   }
 
   ctx.restore();

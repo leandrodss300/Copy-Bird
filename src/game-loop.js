@@ -35,6 +35,11 @@ function resetEstado() {
   bossDerrota = false;
   bossVitoria = false;
   bossMusicaAcabou = false;
+  bossMorrendo = false;
+  tempoMorrendo = 0;
+  bossModoFuria = false;
+  screenShakeX = 0;
+  screenShakeY = 0;
 }
 
 function loop(timestamp) {

@@ -194,10 +194,12 @@ function spawnBoss() {
     targetY: y,   // alvo Y atual para movimento vertical
     velY: 0,
     rotacao: 0,
+    escalaPulso: 1.0,   // pulso de escala 1.0 a 1.03
     vida: 3,
     vivo: true,
     entrada: false,
     derrota: false,
+    morrendo: false,    // estado morrendo (explosões + queda)
     vitoria: false,
     recuo: 0,
     tempoEntrada: 0,
@@ -205,12 +207,19 @@ function spawnBoss() {
     posXFinal: posXFinal,   // centro em ~84% da largura do canvas
     posYInicial: y,
     tempoUltimoAlvo: 0,     // cronômetro para escolher novo alvo Y
+    tempoMorrendo: 0,       // cronômetro do estado morrendo (3.5s)
+    tempoUltimoTiro: 0,     // cronômetro para tiros individuais
+    rajadaAtiva: false,     // está em rajada de 2 tiros
+    tirosRajada: 0,         // quantos tiros já disparou na rajada
+    tempoProximoTiroRajada: 0, // tempo até próximo tiro da rajada
   };
   bossTempoEntrada = 0;
   bossUltimoTiro = 0;
-  bossIntervaloTiro = 1.6 + Math.random() * 0.6; // 1.6s a 2.2s
+  bossIntervaloTiro = 1.6 + Math.random() * 0.6; // 1.6s a 2.2s (será ajustado para modo normal)
   bossAvisoCanhao = 0.3; // aviso antes do PRIMEIRO tiro
   bossRecuoAtual = 0;
+  bossMusicaDuracao = currentTrack ? currentTrack.duration : 0; // duração total da música
+  bossMusicaTempoInicio = Date.now() / 1000; // tempo em que a música começou a tocar
 
   // Posiciona o jogador na borda esquerda (100% da tela)
   bird.x = 30;
@@ -219,14 +228,16 @@ function spawnBoss() {
 }
 
 function atualizarBoss(dt) {
-  if (!boss || !boss.vivo) return;
+  if (!boss) return;
 
   // --- Entrada: deslizar de fora da tela (direita) até posição fixa (1.5s após início) ---
   if (!boss.entrada) {
     bossTempoEntrada += dt;
     if (bossTempoEntrada >= 1.5) {
       boss.entrada = true;
-      boss.x = boss.posXFinal; // garante posição exata ao fim da entrada
+      boss.x = boss.posXFinal;
+      // Inicializa o alvo Y atual para o movimento fluido
+      boss.targetY = boss.y;
     } else {
       // Desliza de fora da tela (xInicial = canvas.width + w) até posXFinal
       const progresso = Math.min(1, bossTempoEntrada / 1.5);
@@ -236,80 +247,165 @@ function atualizarBoss(dt) {
     }
   }
 
-  // --- Movimento vertical aleatório e vivo (easing + oscilação de voo) ---
-  if (!boss.derrota && !boss.vitoria) {
-    // Escolhe uma nova altura Y aleatória entre 15% e 75% da tela a cada 1.5 segundos
-    boss.tempoUltimoAlvo += dt;
-    if (boss.tempoUltimoAlvo >= 1.5) {
-      const yMinTela = canvas.height * 0.15;
-      const yMaxTela = canvas.height * 0.75;
-      boss.targetY = yMinTela + Math.random() * (yMaxTela - yMinTela - boss.h);
-      boss.tempoUltimoAlvo = 0;
-    }
-
-    // Desliza suavemente até o alvo Y
-    boss.y += (boss.targetY - boss.y) * 0.04;
-
-    // Oscilação contínua de voo (senoidal)
-    boss.y += Math.sin(Date.now() * 0.005) * 3 * dt;
-
-    // Inclinação baseada na direção do movimento
-    const diff = boss.targetY - boss.y;
-    const rotacaoAlvo = diff * 0.05;
-    boss.rotacao += (rotacaoAlvo - boss.rotacao) * 0.1;
-
-    // Limita para não sair da tela
-    const yMin = 40;
-    const yMax = canvas.height - GROUND_HEIGHT - boss.h - 40;
-    if (boss.y < yMin) boss.y = yMin;
-    if (boss.y > yMax) boss.y = yMax;
-
-    // --- Partículas dos propulsores (faíscas amarelas e rosa neon) ---
-    gerarParticulasPropulsor(dt);
-
-    // --- Sistema de disparo (ponta esquerda do canhão) ---
-    if (!boss.derrota) {
-      bossUltimoTiro += dt;
-      bossAvisoCanhao = Math.max(0, bossAvisoCanhao - dt);
-
-      if (bossAvisoCanhao <= 0 && bossUltimoTiro >= bossIntervaloTiro) {
-        dispararBoss();
-        bossUltimoTiro = 0;
-        bossIntervaloTiro = 1.6 + Math.random() * 0.6;
-        bossAvisoCanhao = 0.3;
-        bossRecuoAtual = 12;
-      }
-
-      if (bossRecuoAtual > 0) {
-        bossRecuoAtual = Math.max(0, bossRecuoAtual - dt * 90);
-      }
-    }
+  // --- Verifica se a música acabou para iniciar estado morrendo ---
+  if (bossMusicaAcabou && !boss.morrendo && !boss.vitoria) {
+    boss.morrendo = true;
+    boss.vivo = false;
+    boss.tempoMorrendo = 0;
+    bossProjeteis = []; // limpa projéteis ativos
+    boss.derrota = true; // mantém compatibilidade com verificações existentes
+    // Não chama endPhase aqui; será chamado quando a queda terminar
   }
 
-  // --- Derrota: explosões em cadeia e queda até sumir da tela ---
-  if (boss.derrota && !boss.vitoria) {
+  // --- Estado morrendo: explosões + queda + tremor ---
+  if (boss.morrendo && !boss.vitoria) {
+    boss.tempoMorrendo += dt;
     atualizarExplosoes(dt);
-    boss.y += 55 * dt; // cai lentamente em direção ao chão
-    // Inclina-se para baixo enquanto cai
-    boss.rotacao += (15 - boss.rotacao) * 0.08;
-    // Tremor lateral leve
-    boss.x += Math.sin(Date.now() * 0.02) * 8 * dt;
 
-    if (boss.y > canvas.height + boss.h) {
+    // Tremor de câmera (screen shake) no início
+    if (boss.tempoMorrendo < 0.5) {
+      screenShakeX = (Math.random() - 0.5) * 12;
+      screenShakeY = (Math.random() - 0.5) * 8;
+    } else {
+      screenShakeX = 0;
+      screenShakeY = 0;
+    }
+
+    // Queda lenta em direção ao chão
+    boss.y += 55 * dt;
+    // Inclina o nariz para baixo
+    boss.rotacao += (20 - boss.rotacao) * 0.08;
+    // Tremor lateral leve
+    boss.x += Math.sin(Date.now() * 0.02) * 6 * dt;
+
+    // Partículas de fumaça escura dos propulsores falhando
+    if (Math.random() > 0.6) {
+      bossParticulas.push({
+        x: boss.x + boss.w * 0.3 + Math.random() * boss.w * 0.4,
+        y: boss.y + boss.h - 5,
+        vx: (Math.random() - 0.5) * 20,
+        vy: 15 + Math.random() * 25,
+        vida: 0.6 + Math.random() * 0.6,
+        cor: '#333333',
+        tamanho: 3 + Math.random() * 4,
+      });
+    }
+
+    // Verifica se o chefe saiu completamente da tela ou se o tempo de 3.5s esgotou
+    if (boss.y > canvas.height + boss.h || boss.tempoMorrendo >= 3.5) {
       boss.vitoria = true;
       boss.vivo = false;
-      endPhase(true);
+      screenShakeX = 0;
+      screenShakeY = 0;
+      try {
+        endPhase(true);
+      } catch (e) {
+        console.error('Erro ao finalizar fase:', e);
+      }
     }
     return;
   }
 
-  // --- Vitória: música Boss-Battle-Riff acabou ---
-  if (bossMusicaAcabou && !boss.vitoria && !boss.derrota) {
-    boss.derrota = true; // inicia estado de derrota (explosões + queda)
-    boss.vivo = false;
-    // para disparos, limpa projéteis ativos, jogador invulnerável
-    bossProjeteis = [];
-    // Não chama endPhase aqui; será chamado quando a queda terminar (em atualizarBoss derrota)
+  // --- Combate ativo: movimento fluido, tiros e modo fúria ---
+  if (!boss.derrota && !boss.vitoria) {
+    // --- Movimento fluido em curva (estilo Cuphead) ---
+    // Combina sin e cos com frequências diferentes para movimento orgânico
+    const tempo = Date.now() * 0.001;
+    const balancoVertical = Math.sin(tempo * 1.2) * (canvas.height * 0.3); // variação entre 15% e 75%
+    const balancoHorizontal = Math.cos(tempo * 0.8) * 17; // balanço horizontal 15-20px
+
+    // Alvo Y orgânico entre 15% e 75% da tela
+    const yCentroTela = canvas.height * 0.45;
+    const alvoYOrganico = yCentroTela + balancoVertical;
+    const yMin = canvas.height * 0.15;
+    const yMax = canvas.height * 0.75 - boss.h;
+    const alvoYLimitado = Math.max(yMin, Math.min(yMax, alvoYOrganico));
+
+    // Desliza suavemente até o alvo orgânico
+    boss.y += (alvoYLimitado - boss.y) * 0.05;
+
+    // Balanço horizontal leve na borda direita
+    boss.x = boss.posXFinal + balancoHorizontal;
+
+    // Pulso de escala (1.0 a 1.03)
+    boss.escalaPulso = 1.0 + Math.sin(tempo * 2.5) * 0.015;
+
+    // Inclinação conforme sobe ou desce
+    const velYImplícita = (alvoYLimitado - boss.y) * 0.05;
+    boss.rotacao += (velYImplícita * 0.6 - boss.rotacao) * 0.1;
+
+    // Limita para não sair da tela
+    if (boss.y < yMin) boss.y = yMin;
+    if (boss.y > yMax) boss.y = yMax;
+
+    // --- Modo Fúria: últimos 15s da música ---
+    const tempoAgora = Date.now() / 1000;
+    const tempoMusicaPassado = bossMusicaDuracao > 0 ? tempoAgora - bossMusicaTempoInicio : 0;
+    const tempoRestante = bossMusicaDuracao > 0 ? bossMusicaDuracao - tempoMusicaPassado : 999;
+
+    if (tempoRestante < 15 && !bossModoFuria) {
+      bossModoFuria = true;
+      bossIntervaloTiro = 1.0 + Math.random() * 0.3; // 1.0s a 1.3s
+    } else if (tempoRestante >= 15 && bossModoFuria) {
+      bossModoFuria = false;
+      bossIntervaloTiro = 1.6 + Math.random() * 0.6;
+    }
+
+    // --- Sistema de disparo (ponta esquerda do canhão) ---
+    bossUltimoTiro += dt;
+    bossAvisoCanhao = Math.max(0, bossAvisoCanhao - dt);
+
+    // Gerencia rajadas de 2 tiros no modo normal, ou tiros rápidos no modo fúria
+    if (bossModoFuria) {
+      // Modo fúria: tiros contínuos rápidos
+      if (bossAvisoCanhao <= 0 && bossUltimoTiro >= bossIntervaloTiro) {
+        dispararBoss();
+        bossUltimoTiro = 0;
+        bossIntervaloTiro = 1.0 + Math.random() * 0.3;
+        bossAvisoCanhao = 0.15;
+        bossRecuoAtual = 10;
+      }
+    } else {
+      // Modo normal: tiros únicos e rajadas de 2
+      if (!boss.rajadaAtiva) {
+        if (bossAvisoCanhao <= 0 && bossUltimoTiro >= bossIntervaloTiro) {
+          // Decide se é tiro único ou inicia rajada
+          if (Math.random() < 0.4) {
+            boss.rajadaAtiva = true;
+            boss.tirosRajada = 0;
+            boss.tempoProximoTiroRajada = 0;
+            dispararBoss();
+            boss.tirosRajada = 1;
+          } else {
+            dispararBoss();
+            bossUltimoTiro = 0;
+            bossIntervaloTiro = 1.2 + Math.random() * 0.4;
+            bossAvisoCanhao = 0.25;
+            bossRecuoAtual = 10;
+          }
+        }
+      } else {
+        // Em rajada: dispara o segundo tiro após 0.45s
+        boss.tempoProximoTiroRajada += dt;
+        if (boss.tempoProximoTiroRajada >= 0.45 && boss.tirosRajada < 2) {
+          dispararBoss();
+          boss.tirosRajada++;
+          boss.tempoProximoTiroRajada = 0;
+          if (boss.tirosRajada >= 2) {
+            boss.rajadaAtiva = false;
+            bossUltimoTiro = 0;
+            bossIntervaloTiro = 1.6 + Math.random() * 0.6;
+          }
+        }
+      }
+    }
+
+    if (bossRecuoAtual > 0) {
+      bossRecuoAtual = Math.max(0, bossRecuoAtual - dt * 90);
+    }
+
+    // --- Partículas dos propulsores (faíscas amarelas e rosa neon) ---
+    gerarParticulasPropulsor(dt);
   }
 }
 
